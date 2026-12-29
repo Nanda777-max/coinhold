@@ -40,7 +40,7 @@ function drawManual() {
   const row = (key, name, text) => `<div class="guide">${pic(key)}<div><b>${name}</b><p>${text}</p></div></div>`;
   $('manualList').innerHTML = (here.length ? group('On this level', here) + group('Elsewhere', rest) : group('', ORDER))
     + `<h3>Towers</h3><div class="foes">${ORDER.map((el) => row('mage_' + el, `${icon(el)} ${MAGES[el].name}`, MAGES[el].text)).join('')}</div>`
-    + `<ul class="rules">${['Frost Towers count as water. Storm Spires count as storm.', 'Arrows, swords and cannonballs do half damage to elementals.', 'Right magic does double damage. Wrong magic heals the monster and makes it grow.', 'Every tower except an archer post needs one of your people to work it. Stand beside it to send one up.'].map((t) => `<li>${t}</li>`).join('')}</ul>`
+    + `<ul class="rules">${['Frost Towers count as water. Storm Spires count as storm.', 'Arrows, swords and cannonballs do half damage to elementals.', 'Right magic does double damage. Wrong magic heals the monster and makes it grow.', 'Every tower except an archer post needs one person to work it. Walk near it and a follower goes up. If you have none, the camp sends one.'].map((t) => `<li>${t}</li>`).join('')}</ul>`
     + `<div class="foes">${row('breaker', 'Wallbreaker', 'Only your own shots hurt him. Get to the marked wall before his bomb goes off. A hole lets raiders walk past the gate.')}</div>`;
 }
 function openManual() {
@@ -151,7 +151,7 @@ function towerLesson() { // wizard sites first, then towers with nobody to work 
   if (!save.crew) {
     const idle = g.towers.some((t) => g.idle(t));
     if (m.b !== null && (!idle || g.time - m.b > 40)) done('crew');
-    else if (idle) { m.b ??= g.time; return 'This tower needs one person. Bring an archer from the camp and stand beside it'; }
+    else if (idle) { m.b ??= g.time; return `This tower needs one person. ${!g.muster.on ? 'Build the recruit camp to get people' : g.walkers.some((f) => f.to) ? 'One is walking over from the camp' : 'Walk near it with a follower, or wait for one from the camp'}`; }
   }
   return '';
 }
@@ -205,7 +205,7 @@ function hud(dt) {
   const near = g.pads.filter((p) => p.on && Math.hypot(p.x - h.x, p.z - h.z) < 5).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z)).slice(0, 1), ls = pool($('labels'), 'b', near.length);
   near.forEach((p, i) => { view.project(p.x, 0.1, p.z + 1.9, P); const w = P.on; ls[i].hidden = !w; if (!w) return; const key = `${g.L} ${p.id}`; if (ls[i].dataset.id !== key) { ls[i].dataset.id = key; ls[i].innerHTML = p.label + magicLines(p); ls[i].w = ls[i].offsetWidth; } ls[i].style.transform = `translate(${inside(P.x, ls[i].w)}px,${P.y}px) translate(-50%,0)`; });
   // towers with nobody to work them, how many archers each post holds, and how many wait at the camp
-  const room = g.towers.filter((t) => g.idle(t)).map((t) => [t.x, 5.3, t.z, 'Needs 1 person', 'need']);
+  const room = g.towers.filter((t) => g.idle(t)).map((t) => g.sent(t) ? [t.x, 5.3, t.z, 'Person coming'] : [t.x, 5.3, t.z, 'Needs 1 person', 'need']);
   if (g.party.length) for (const t of g.towers) if (!g.needsCrew(t) && g.seats(t) > 0) room.push([t.x, 5.3, t.z, `${t.men.length}/${t.def.seats}`]);
   if (g.party.length < PARTY_MAX && g.muster.ready.length) room.push([g.muster.x, 2.2, g.muster.z, `${g.muster.ready.length} ready`]);
   const ps = pool($('posts'), 'b', room.length);

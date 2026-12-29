@@ -12,8 +12,8 @@ export class Bot {
     const pads = g.pads.filter((p) => p.on && (p.act.t !== 'mage' || magic.has(p))).sort((a, b) => a.prio - b.prio);
     const ready = pads.filter((p) => p.cost - p.paid <= h.coins);
     if (h.hp < 45) return { x: 0, z: -4.5 };
-    // towers without anyone to work them are useless, so those come before anything else
-    if (g.towers.some((t) => g.idle(t))) { if (g.party.length) return g.openPost(h.x, h.z); if (g.muster.ready.length) return g.muster; }
+    // towers without anyone to work them are useless, so those come before anything else, unless the camp has sent someone
+    const empty = g.party.length && g.towers.find((t) => g.idle(t) && !g.sent(t)); if (empty) return empty;
     if (ready.length) return this.rand() < this.skill ? ready[0] : ready[Math.floor(this.rand() * ready.length)];
     // fetch archers from the camp, lend them to a post with room, keep the last band along
     if (this.skill > 0.5 && g.muster.on) {

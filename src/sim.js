@@ -19,7 +19,7 @@ const hyp = Math.hypot;
 const LANES = [0, -1.05, 1.05];
 const ARC = ['ball', 'orb', 'ember', 'wave', 'flask']; // shots that fly in an arc and land on a spot
 const RANKS = [[-0.95, 1.5], [0.95, 1.5], [0, 2.5], [-1.75, 2.7], [1.75, 2.7]]; // where the band walks: sideways, behind
-const LEND_R = 2.3, CREW_R = 3.9; // how close to stand: archer posts, and towers that still need someone to work them
+const LEND_R = 2.3, CREW_R = 5, WALKER = 6; // how close to be: archer posts, and towers with nobody to work them. WALKER: speed of a recruit sent by the camp
 const WALL_HP = [0, 90, 280, 700];
 export const WALL_NAMES = ['Broken fence', 'Palisade', 'Heavy palisade', 'Stone wall'];
 
@@ -55,6 +55,7 @@ export class Game {
     // the hero's own archers, and the camp they come from
     this.party = []; this.heading = { x: 0, z: 1 };
     this.muster = { x: this.layout.spots.recruit[0], z: this.layout.spots.recruit[1], on: false, tier: 0, t: 0, pick: 0, ready: [] };
+    this.walkers = []; // recruits on their way from the camp to an empty tower (f.to), or back again
     this.lent = 0; this.lendTo = null; this.lendT = 0; this.led = 0; // led: seconds spent with a band
     // wizard sites, one beside each road; they open one wave before that side's first elementals
     this.sites = this.layout.sites.map((s) => ({ ...s, open: false, el: null, tier: 0, n: 0, offer: '' }));
@@ -198,9 +199,13 @@ export class Game {
       const m = this.muster, d = RECRUITS[a.tier];
       if (!m.on) { m.on = true; m.t = 0.5; }
       m.tier = a.tier;
-      for (const f of [...this.party, ...m.ready]) { f.d = d; f.maxHp = f.hp = d.hp * this.mod.troop; }
+      for (const f of [...this.party, ...m.ready, ...this.walkers]) { f.d = d; f.maxHp = f.hp = d.hp * this.mod.troop; }
     }
     this.emit('build', { pad: p, act: a, x: p.x, z: p.z });
+    if (a.t === 'mage' || a.t === 'towerUp') { // whoever pays for a tower stands by it, so a follower can climb straight up
+      const t = this.towers.find((q) => q.slot === (a.slot || a.site));
+      if (this.idle(t) && this.party.length && hyp(t.x - this.hero.x, t.z - this.hero.z) < 6.5) this.lend(t);
+    }
     if (a.t === 'mage') this.sitePads(this.sites.find((s) => s.id === a.site));
     this.refreshPads();
     this.hintT = 0;
@@ -260,20 +265,23 @@ export class Game {
   needsCrew(t) { return t.def.base !== 'archer'; }
   idle(t) { return this.needsCrew(t) && !t.lent; }
   seats(t) { return this.needsCrew(t) ? (t.lent ? 0 : 1) : t.def.seats - t.men.length; }
-  openPost(x, z, r = Infinity, crewR = r) { // nearest tower with room; ones that cannot fire yet come first
+  openPost(x, z, r = Infinity) { // nearest tower with room; ones that cannot fire yet come first
     let best = null, bs = Infinity;
     for (const t of this.towers) {
       const d = hyp(t.x - x, t.z - z), idle = this.idle(t), s = d + (idle ? 0 : 1000);
-      if (this.seats(t) > 0 && d < (idle ? crewR : r) && s < bs) { bs = s; best = t; }
+      if (this.seats(t) > 0 && d < r && s < bs) { bs = s; best = t; }
     }
     return best;
   }
-  lend(t) {
-    const f = this.party.reduce((a, b) => (hyp(b.x - t.x, b.z - t.z) < hyp(a.x - t.x, a.z - t.z) ? b : a));
-    this.party.splice(this.party.indexOf(f), 1);
+  sent(t) { return this.walkers.some((f) => f.to === t); }
+  lend(t, f) { // f: a recruit from the camp. Without one, the nearest follower goes.
+    if (!f) {
+      f = this.party.reduce((a, b) => (hyp(b.x - t.x, b.z - t.z) < hyp(a.x - t.x, a.z - t.z) ? b : a));
+      this.party.splice(this.party.indexOf(f), 1); this.lent++;
+    }
     if (this.needsCrew(t)) Object.assign(t.men[0], { cd: 0.3, climb: 0, fx: f.x, fz: f.z });
     else t.men.push({ cd: 0.3, atk: 0, face: f.face, climb: 0, fx: f.x, fz: f.z });
-    t.lent++; this.lent++;
+    t.lent++;
     this.emit('lend', { x: t.x, z: t.z, tower: t, left: this.party.length });
   }
   release(t, keep = 0) { // back to the hero, or to the camp when the band is full
@@ -308,8 +316,25 @@ export class Game {
       m.pick -= dt;
       if (m.pick <= 0) { m.pick = 0.2; this.party.push(m.ready.shift()); this.emit('join', { x: m.x, z: m.z, n: this.party.length }); }
     } else m.pick = 0.12;
+    // a tower with nobody to work it takes a follower as soon as one is near, even while you walk or stand on a tile
+    if (up && !this.over) for (const t of this.towers) if (this.party.length && this.idle(t) && hyp(t.x - h.x, t.z - h.z) < CREW_R) this.lend(t);
+    // the camp sends one of its own to every tower that is still empty. Monsters leave him alone.
+    if (!this.over) for (const t of this.towers) if (this.idle(t) && !this.sent(t)) {
+      let f = this.walkers.find((q) => !q.to);
+      if (!f && m.ready.length) this.walkers.push(f = m.ready.shift());
+      if (f) f.to = t;
+    }
+    this.walkers = this.walkers.filter((f) => {
+      if (f.to && !this.idle(f.to)) f.to = null; // someone else was faster: back to the camp
+      const { x, z } = f.to || m;
+      walk(f, x, z, WALKER); this.pushOut(f);
+      f.hop += (this.fenceHop(f.x, f.z) - f.hop) * (1 - Math.exp(-dt * 22));
+      if (hyp(x - f.x, z - f.z) > 1.7) return true;
+      if (f.to) this.lend(f.to, f); else { f.hop = 0; m.ready.push(f); }
+      return false;
+    });
     // stand still by an archer post to lend them, one after another
-    const post = up && !this.over && !h.moving && this.party.length && !this.pads.some((p) => p.on && p.stand > 0) ? this.openPost(h.x, h.z, LEND_R, CREW_R) : null;
+    const post = up && !this.over && !h.moving && this.party.length && !this.pads.some((p) => p.on && p.stand > 0) ? this.openPost(h.x, h.z, LEND_R) : null;
     if (post && post === this.lendTo) { this.lendT -= dt; if (this.lendT <= 0) { this.lendT = 0.45; this.lend(post); } } else { this.lendTo = post; this.lendT = 0.6; }
     // the rest keep up with the hero and shoot whatever comes near
     if (h.moving) { const k = 1 - Math.exp(-dt * 6), v = hyp(h.vx, h.vz) || 1; this.heading.x += (h.vx / v - this.heading.x) * k; this.heading.z += (h.vz / v - this.heading.z) * k; }
@@ -1027,10 +1052,9 @@ export class Game {
     if (h.down > 0) return null;
     const br = this.enemies.filter((e) => e.mark && !e.dead).sort((a, b) => this.breakIn(a) - this.breakIn(b))[0];
     if (br) return { k: 'breaker', x: br.x, z: br.z }; // nobody else can stop him
-    // a tower nobody works comes first, then the first tour of the camp and the archer posts
-    const m = this.muster, idle = m.on && this.towers.some((t) => this.idle(t));
-    if (idle && this.party.length) { const t = this.openPost(h.x, h.z); return { k: 'post', x: t.x, z: t.z }; }
-    if (idle && m.ready.length) return { k: 'recruit', x: m.x, z: m.z };
+    // a tower nobody works or walks to comes first, then the first tour of the camp and the archer posts
+    const m = this.muster, idle = m.on && this.party.length && this.towers.find((t) => this.idle(t) && !this.sent(t));
+    if (idle) return { k: 'post', x: idle.x, z: idle.z };
     if (m.on && !this.lent && !this.party.length && m.ready.length) return { k: 'recruit', x: m.x, z: m.z };
     if (!this.lent && this.party.length && this.led < 25) { const t = this.openPost(h.x, h.z); if (t) return { k: 'post', x: t.x, z: t.z }; }
     // at a wizard site the arrow only leads to the site. Which element to pick is up to the player.

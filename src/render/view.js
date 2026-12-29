@@ -425,7 +425,7 @@ export class View {
       if (e.type === 'breaker') this.drawBreaker(e, dt, t, bob);
     }
     for (const s of g.soldiers) this.need(s.d.model).push(s.x, s.moving ? Math.abs(Math.sin(s.walk)) * 0.07 : 0, s.z, s.face, 1, s.walk, s.moving ? 1 : 0, s.atk, s.flash);
-    for (const s of [...g.party, ...g.muster.ready]) this.need('bow').push(s.x, s.hop + (s.moving ? Math.abs(Math.sin(s.walk)) * 0.07 : 0), s.z, s.face, 1 + (g.muster.tier - 1) * 0.06, s.walk, s.moving ? 1 : 0, s.atk, s.flash);
+    for (const s of [...g.party, ...g.muster.ready, ...g.walkers]) this.need('bow').push(s.x, s.hop + (s.moving ? Math.abs(Math.sin(s.walk)) * 0.07 : 0), s.z, s.face, 1 + (g.muster.tier - 1) * 0.06, s.walk, s.moving ? 1 : 0, s.atk, s.flash);
     const room = 0.8 + Math.sin(t * 4) * 0.2; this.spotMat.opacity = room;
     if (this.campSpot) this.campSpot.visible = g.muster.ready.length > 0 && g.party.length < 5;
     for (const w of g.towers) {

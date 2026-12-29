@@ -12,7 +12,7 @@ Then open http://localhost:5230. There is nothing to install and no build step.
 - **Build:** stand on a pad to pay for it. Part payments are kept.
 - **Recruit:** build the Recruit Camp, then stand in its circle. Up to five archers join you and shoot while you walk.
 - **Lend:** stand still by an archer post to send your archers up, one at a time. Go back to the camp for more.
-- **Man your towers:** archer posts come with an archer. Every other tower does nothing until you send one person up. Stand beside it to do so.
+- **Man your towers:** archer posts come with an archer. Every other tower does nothing until one person is up there. Walk near it and a follower climbs up. If you have none with you, the camp sends a recruit, who needs time to walk there.
 - **Pick your magic:** from level 5, elemental monsters arrive. Each road has a wizard site with a badge that says what that side sends now and next, with a countdown between waves. Every tile shows what its wizard beats, so match the tile to the badge. The right wizard does double damage. The wrong one heals the monster and makes it grow.
 - **Change it in time:** when a side turns to another element, finish the last monsters of the old one, then stand on the tile that beats the new one. The tower keeps its level. Level 7 walks you through the first change.
 - **Manual:** the book button or M shows what hurts and what feeds each element.

@@ -205,7 +205,7 @@ test('a wizard tower is chosen by standing still, can change element, and keeps 
 });
 
 test('special towers and wizard towers do nothing until someone climbs up', () => {
-  const [g, s, t] = site(LEVELS[5], 'water'); g.weapon.range = 0; const band = g.party.splice(0);
+  const [g, s, t] = site(LEVELS[5], 'water'); g.weapon.range = 0; const band = g.party.splice(0); g.muster.ready.length = 0; g.muster.t = 1e9;
   put(g, { x: 0, z: 5 });
   const e = g.spawn('cinder', 0, g.roads[0].nearest(s.x, s.z).s); e.spd = 0;
   quiet(g, 5); assert.equal(e.hp, e.maxHp, 'nobody up there');
@@ -214,6 +214,54 @@ test('special towers and wizard towers do nothing until someone climbs up', () =
   quiet(g, 4); assert.ok(e.dead, 'now it shoots');
   const L4 = camp(LEVELS[3], ['T1', 'T2', 'M1', 'M2', 'W1', 'BAILEY', 'EXPAND', 'T1u', 'T1-cannon']), c = L4.towers.find((q) => q.slot === 'T1');
   assert.ok(L4.idle(c));
+});
+
+const people = (g) => g.party.length + g.muster.ready.length + g.walkers.length + g.towers.reduce((n, t) => n + t.lent, 0);
+
+test('a follower climbs up the moment a tower is built, even with a new tile underfoot', () => {
+  for (const level of all.filter((l) => l.magic)) {
+    const [g, s] = site(level, null); g.muster.ready.length = 0; g.muster.t = 1e9; g.hero.coins = 500;
+    put(g, g.pads.find((p) => p.act.site === s.id));
+    for (let t = 0; t < 5 && !s.el; t += 1 / 30) quiet(g, 1 / 60);
+    const tower = g.towers.find((q) => q.slot === s.id); quiet(g, 0.2);
+    assert.equal(tower.lent, 1, `level ${level.id}`); assert.equal(g.party.length, 4, 'exactly one goes');
+  }
+});
+
+test('walking past an empty tower fills it, whichever way you come', () => {
+  for (const level of [LEVELS[4], LEVELS[7], LEVELS[17]]) for (let a = 0; a < 12; a++) {
+    const [g, s, t] = site(level, choices(level, 1)[0]); g.muster.ready.length = 0; g.muster.t = 1e9; g.walkers.length = 0;
+    const ux = Math.sin(a * Math.PI / 6), uz = Math.cos(a * Math.PI / 6); // passes 3 from the middle and never stops
+    put(g, { x: s.x + ux * 9 + uz * 3, z: s.z + uz * 9 - ux * 3 }); assert.ok(g.idle(t));
+    quiet(g, 2.6, { x: -ux, z: -uz });
+    assert.equal(t.lent, 1, `level ${level.id} from ${a * 30} degrees`); assert.equal(g.party.length, 4);
+  }
+});
+
+test('with no followers the camp sends one recruit to every empty tower', () => {
+  for (const level of all.filter((l) => l.magic)) {
+    const g = camp(level, ['T1', 'T2', 'M1', 'M2', 'RC', 'W1', 'BAILEY', 'EXPAND', 'B1', 'T1u', 'T2u'].filter((id) => new Game({ level }).pads.some((p) => p.id === id)));
+    put(g, { x: 0, z: 5 }); quiet(g, 30);
+    for (const s of g.sites) { s.open = true; g.sitePads(s); g.complete(g.pads.find((p) => p.act.site === s.id)); }
+    const n = people(g); g.muster.t = 1e9; quiet(g, 14);
+    assert.deepEqual(g.towers.filter((t) => g.idle(t)).map((t) => t.slot), [], `level ${level.id}`);
+    assert.ok(g.towers.every((t) => t.lent <= 1)); assert.equal(g.walkers.length, 0); assert.equal(people(g), n, 'nobody lost or added');
+    assert.equal(g.party.length, 0);
+  }
+});
+
+test('a tower raised before the camp gets its person once the camp trains one', () => {
+  const g = camp(LEVELS[5], ['T1', 'M1']), s = g.sites[0]; s.open = true; g.sitePads(s);
+  g.complete(g.pads.find((p) => p.act.site === s.id)); put(g, { x: 0, z: 5 }); quiet(g, 5);
+  const t = g.towers.find((q) => q.slot === s.id); assert.ok(g.idle(t));
+  g.complete(g.pads.find((p) => p.id === 'RC')); quiet(g, 16); assert.equal(t.lent, 1);
+});
+
+test('when a follower is faster, the recruit on the way goes back to the camp', () => {
+  const [g, s, t] = site(LEVELS[5], 'water'); g.muster.t = 1e9; put(g, { x: 0, z: 5 }); const n = people(g);
+  quiet(g, 1); assert.equal(g.walkers.length, 1); assert.notEqual(g.findHint()?.k, 'post', 'no need to go there');
+  put(g, s); quiet(g, 0.2); assert.equal(t.lent, 1); assert.equal(g.party.length, 4);
+  put(g, { x: 0, z: 5 }); quiet(g, 12); assert.equal(g.walkers.length, 0); assert.equal(people(g), n);
 });
 
 test('oozes split and bosses change element', () => {
