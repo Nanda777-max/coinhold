@@ -294,7 +294,8 @@ export class View {
     if (p.act.t === 'mage' && !this.plots.has(p.act.site)) this.addPlot(p.act.site);
     const c = document.createElement('canvas'); c.width = c.height = 256; drawPad(c, p);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const size = p.act.t === 'mage' ? 2.9 : 2.5; // element tiles have more to say
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
     m.rotation.set(-Math.PI / 2, 0, Math.PI / 4); m.position.set(p.x, 0.07, p.z); m.renderOrder = 2; this.scene.add(m);
     this.pads.set(p.id, { m, c, tex, p, paid: p.paid, in: 0 });
   }

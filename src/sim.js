@@ -2,7 +2,7 @@
 // Runs in Node too, which is how the levels are balanced (see test/balance.mjs).
 import { ENEMIES, TOWERS, SQUADS, RECRUITS, PARTY_MAX, WEAPONS, PERKS, TUNE, weaponMul } from './data.js';
 import { MAGES, MAGE_COST } from './data.js';
-import { matchup, sides, choices, SMALL, BIG, STRONG, PLAIN, FEED, FAT } from './elements.js';
+import { matchup, sides, choices, ORDER, SMALL, BIG, STRONG, PLAIN, FEED, FAT } from './elements.js';
 import { buildLayout } from './layout.js';
 
 export function rng(seed) {
@@ -216,8 +216,13 @@ export class Game {
 
   // ------------------------------------------------------------ wizard sites
   sidesAt(w) { return sides(this.level, w, this.spin); }
-  // elements a side is sending now or will send next wave
-  foesOf(road) { const w = this.wave, now = this.quiet && !this.enemies.length ? null : this.sidesAt(w)[road]; return { now, next: this.sidesAt(w + 1)[road] }; }
+  // now: elements still walking or about to walk down this road, null once the last one is dead. next: what the coming wave brings.
+  foesOf(road) {
+    const now = new Set();
+    for (const e of this.enemies) if (!e.dead && e.el && e.road === road && !e.d.boss) now.add(e.el);
+    for (const q of this.queue) if (q.road === road && ENEMIES[q.type].el) now.add(ENEMIES[q.type].el);
+    return { now: now.size ? ORDER.filter((el) => now.has(el)) : null, next: this.sidesAt(this.wave + 1)[road] };
+  }
   openSites() {
     const next = this.sidesAt(this.wave + 1), was = this.sidesAt(this.wave);
     for (const s of this.sites) {

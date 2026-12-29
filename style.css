@@ -37,13 +37,13 @@ button:disabled { filter: grayscale(.8) brightness(.75); cursor: default; }
 #waveN { position: relative; font-size: 18px; text-shadow: 0 2px 0 rgba(0, 0, 0, .45); white-space: nowrap; }
 #call { min-height: 44px; font-size: 16px; padding: 6px 16px; background: var(--orange); box-shadow: 0 4px 0 var(--orange2); } #call span { color: #ffe9a8; }
 #labels b { position: fixed; left: 0; top: 0; white-space: nowrap; font-size: 17px; padding: 4px 11px; border-radius: 10px; background: rgba(12, 34, 32, .86); pointer-events: none; }
-#labels b small { font: 700 13px Nunito, sans-serif; opacity: .85; margin-left: 6px; }
+#labels b { text-align: center; } #labels small { display: flex; justify-content: center; align-items: center; gap: 5px; font: 800 16px/1.45 Nunito, sans-serif; } #labels em { font-style: normal; font-weight: 800; margin-right: 2px; } #labels .beats em { color: #7dff8f; } #labels .heals em { color: #ff9a9a; }
 #posts b { position: fixed; left: 0; top: 0; white-space: nowrap; font-size: 16px; line-height: 1; padding: 5px 9px; border-radius: 9px; background: var(--blue); border: 2px solid #fff; pointer-events: none; }
 #alerts i { position: fixed; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--red); border: 3px solid #fff; pointer-events: none; display: grid; place-items: center; animation: beat .5s infinite alternate; }
 #alerts i::after { content: ""; border: 9px solid transparent; border-left: 14px solid #fff; border-right: 0; }
 @keyframes beat { to { box-shadow: 0 0 0 9px rgba(224, 38, 47, .35); } }
 #omens span, #threats span { position: fixed; left: 0; top: 0; display: flex; align-items: center; gap: 4px; white-space: nowrap; padding: 4px 10px; border-radius: 999px; border: 3px solid #fff; background: rgba(12, 34, 32, .9); pointer-events: none; }
-#omens em { font-style: normal; font-size: 16px; line-height: 1; }
+#omens em { font: 400 17px/1 "Lilita One", sans-serif; } #omens s { width: 2px; height: 20px; margin: 0 4px; background: rgba(255, 255, 255, .45); } #omens b { font-size: 18px; line-height: 1; min-width: 1.2em; text-align: center; font-variant-numeric: tabular-nums; } #omens b:empty { display: none; } #omens i { display: flex; align-items: center; gap: 4px; font-style: normal; } #omens .look { animation: glow .5s infinite alternate; box-shadow: 0 0 0 3px var(--gold); }
 #threats span { background: var(--red); gap: 6px; animation: beat .55s infinite alternate; } #threats span.hot { animation-duration: .22s; } #threats b { font-size: 22px; line-height: 1; min-width: 1.2em; text-align: center; font-variant-numeric: tabular-nums; }
 #omens u, #threats u { display: none; position: absolute; left: 50%; top: 50%; margin: -7px 0 0; border: 7px solid transparent; border-left: 10px solid #fff; border-right: 0; transform-origin: 0 50%; transform: rotate(var(--a)) translateX(var(--d)); }
 #omens .edge u, #threats .edge u { display: block; }
@@ -97,7 +97,7 @@ nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 /* lift the hint while a new-raider card is up, where the two would meet */
 @media (min-width: 641px) and (max-width: 1500px) { #card:not([hidden]) + #teach { bottom: calc(126px + var(--b)); } }
 @media (min-width: 641px) and (max-height: 500px) { #card:not([hidden]) + #teach { bottom: calc(14px + var(--b)); left: auto; right: calc(14px + var(--r, 0px)); transform: none; max-width: calc(100vw - 386px); } }
-@media (max-width: 640px) { #party { top: 104px; } #hud { grid-template-columns: auto 1fr; } #hud .mid { grid-column: 1 / -1; grid-row: 2; max-width: 300px; width: 100%; justify-self: center; } #card { bottom: auto; top: calc(166px + var(--t)); } .toggle { font-size: 16px; } }
+@media (max-width: 640px) { #omens .edge .now { display: none; } #omens .edge { padding: 2px 8px; } #party { top: 104px; } #hud { grid-template-columns: auto 1fr; } #hud .mid { grid-column: 1 / -1; grid-row: 2; max-width: 300px; width: 100%; justify-self: center; } #card { bottom: auto; top: calc(166px + var(--t)); } .toggle { font-size: 16px; } }
 @media (max-height: 460px) { #banner { top: 47%; } .screen { gap: 9px; } button.big { min-height: 54px; font-size: 24px; } .box { gap: 9px; padding: 12px 24px 16px; width: min(560px, 100%); } #endStars .star { width: 40px; height: 40px; } #endStars .star:nth-child(2) { width: 50px; height: 50px; margin-top: -5px; } #menu h1 { font-size: 78px; } #pauseOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; } #pauseOptions .toggle { margin: 0; font-size: 15px; padding: 6px 12px; } }
 @media (min-width: 641px) and (max-width: 780px) { #hud { grid-template-columns: auto minmax(0, 1fr) auto; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

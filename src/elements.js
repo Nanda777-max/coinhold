@@ -28,6 +28,9 @@ export function matchup(magic, foe) {
   return e.hurtBy.includes(magic) ? 1 : e.fedBy.includes(magic) ? -1 : 0;
 }
 
+export const beats = (magic) => ORDER.filter((foe) => matchup(magic, foe) > 0);
+export const heals = (magic) => ORDER.filter((foe) => matchup(magic, foe) < 0);
+
 export const SMALL = { fire: 'cinder', water: 'drip', thorn: 'sprig', storm: 'wisp', alchemy: 'ooze' };
 export const BIG = { fire: 'magma', water: 'tide', thorn: 'bramble', storm: 'thunder', alchemy: 'vat' };
 

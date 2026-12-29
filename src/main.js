@@ -1,5 +1,5 @@
 // Ties everything together: screens, the play loop, HUD.
-import { LEVELS, ENDLESS, ENDLESS_UNLOCK, PARTY_MAX, ENEMIES, WEAPONS, WEAPON_MAX, weaponCost, weaponMul, PERKS, PERK_MAX, perkCost, BIOMES, MAGES, reward, endlessReward } from './data.js';
+import { LEVELS, ENDLESS, ENDLESS_UNLOCK, PARTY_MAX, ENEMIES, WEAPONS, WEAPON_MAX, weaponCost, weaponMul, PERKS, PERK_MAX, perkCost, BIOMES, MAGES, TOWERS, reward, endlessReward } from './data.js';
 import { Game } from './sim.js';
 import { Bot } from './bot.js';
 import { View } from './render/view.js';
@@ -7,7 +7,7 @@ import { makePortraits } from './render/portraits.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import * as Save from './save.js';
-import { ELEMENTS, ORDER, ICONS, SMALL, BIG } from './elements.js';
+import { ELEMENTS, ORDER, ICONS, SMALL, BIG, matchup, beats, heals } from './elements.js';
 
 const $ = (id) => document.getElementById(id);
 const save = Save.load(), sound = new Sound();
@@ -34,7 +34,7 @@ function drawManual() {
   const chips = (list) => list.map((el) => `<span class="tag">${icon(el)}${ELEMENTS[el].name}</span>`).join('');
   const foe = (el) => {
     const e = ELEMENTS[el], met = LEVELS.find((l) => l.magic?.els.includes(el));
-    return `<article class="foe" style="border-color:${e.color}"><div class="faces">${pic(SMALL[el], ENEMIES[SMALL[el]].name)}${pic(BIG[el], ENEMIES[BIG[el]].name, 'large')}</div><h4>${icon(el, 22)}${e.name}</h4>${met ? `<p class="met">First met on level ${met.id}</p>` : ''}<p class="hurt"><b>Hurt by</b>${chips(e.hurtBy)}</p><p class="fed"><b>Fed by</b>${chips(e.fedBy)}</p><p>${e.why}</p></article>`;
+    return `<article class="foe" style="border-color:${e.color}"><div class="faces">${pic(SMALL[el], ENEMIES[SMALL[el]].name)}${pic(BIG[el], ENEMIES[BIG[el]].name, 'large')}</div><h4>${icon(el, 22)}${e.name}</h4>${met ? `<p class="met">First met on level ${met.id}</p>` : ''}<p class="hurt"><b>Hurt by</b>${chips(e.hurtBy)}</p><p class="fed"><b>Healed by</b>${chips(e.fedBy)}</p><p>${e.why}</p></article>`;
   };
   const group = (title, list) => list.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="foes">${list.map(foe).join('')}</div>` : '';
   const row = (key, name, text) => `<div class="guide">${pic(key)}<div><b>${name}</b><p>${text}</p></div></div>`;
@@ -146,7 +146,7 @@ function towerLesson() { // wizard sites first, then towers with nobody to work 
   if (!save.magic) {
     const site = g.sites.find((q) => q.open && (g.foesOf(q.road).next || g.foesOf(q.road).now));
     if (g.towers.some((t) => t.site) || (m.a !== null && g.time - m.a > 40)) done('magic');
-    else if (site) { const f = g.foesOf(site.road); m.a ??= g.time; m.book = true; return `${ELEMENTS[(f.next || f.now)[0]].name} monsters are coming on one side. Open the manual, then pick a wizard tower`; }
+    else if (site) { const f = g.foesOf(site.road); m.a ??= g.time; m.book = true; return `${ELEMENTS[(f.next || f.now)[0]].name} monsters are coming on one side. Stand on the tile that beats ${ELEMENTS[(f.next || f.now)[0]].name}`; }
   }
   if (!save.crew) {
     const idle = g.towers.some((t) => g.idle(t));
@@ -155,11 +155,30 @@ function towerLesson() { // wizard sites first, then towers with nobody to work 
   }
   return '';
 }
+function changeLesson() { // shown once: the first time a side turns to something its tower does not beat
+  const g = game, m = changeLesson; if (m.g !== g) { m.g = g; m.site = null; m.over = false; }
+  m.on = false; if (save.swap || m.over) return '';
+  if (!m.site) {
+    const turn = (s) => { const was = g.sidesAt(g.wave)[s.road], next = g.sidesAt(g.wave + 1)[s.road]; return s.el && was && next && was.join() !== next.join() && matchup(s.el, next[0]) <= 0 ? [was[0], next[0]] : null; };
+    const s = g.sites.find(turn); if (!s) return '';
+    m.site = s; [m.from, m.to] = turn(s); m.ask = m.done = null;
+  }
+  const name = (el) => ELEMENTS[el].name;
+  if (matchup(m.site.el, m.to) > 0) { // changed
+    m.done ??= g.time; if (g.time - m.done > 6) { m.over = save.swap = true; Save.store(save); return ''; }
+    return `Done. The tower beats ${name(m.to)} now, and it kept its level`;
+  }
+  m.on = true;
+  if (m.ask === null && g.foesOf(m.site.road).now?.includes(m.from)) return `${name(m.to)} comes next at the glowing badge. Beat the last ${name(m.from)} monsters there first`;
+  m.ask ??= g.time; if (g.time - m.ask > 45) { m.over = true; m.on = false; return ''; } // not learned yet, so it comes back in the next game
+  const tile = g.pads.find((p) => p.act.site === m.site.id && matchup(p.el, m.to) > 0);
+  return `Now go to the glowing badge. Stand on the tile that beats ${name(m.to)}${tile ? `. It costs ${tile.cost} coins` : ''}`;
+}
 function lesson() {
   const g = game, el = $('teach'); let s = teach === 0 || teach === 5 ? bandLesson() : '';
   $('book').classList.remove('pulse');
   if (s) { el.hidden = false; if (el.textContent !== s) el.textContent = s; lesson.t = g.time; return; }
-  if (!teach && (s = towerLesson())) { el.hidden = false; if (el.textContent !== s) el.textContent = s; $('book').classList.toggle('pulse', towerLesson.book); return; }
+  if (!teach && (s = towerLesson() || changeLesson())) { el.hidden = false; if (el.textContent !== s) el.textContent = s; $('book').classList.toggle('pulse', towerLesson.book); return; }
   if (!teach) { el.hidden = true; return; }
   if (teach === 1) { s = matchMedia('(pointer: coarse)').matches ? 'Drag anywhere to walk' : 'Walk with WASD, arrow keys, or drag'; if (input.used) teach = 2; }
   else if (teach === 2) { s = 'You shoot on your own. Grab the coins!'; if (g.hero.coins >= 7 || g.done.has('T1')) teach = 3; }
@@ -172,13 +191,19 @@ function lesson() {
 // ---------------------------------------------------------------- HUD
 const pool = (box, tag, n) => { while (box.children.length < n) box.append(document.createElement(tag)); for (let i = 0; i < box.children.length; i++) box.children[i].hidden = i >= n; return box.children; };
 const clearMarks = () => { for (const [id, tag] of [['labels', 'b'], ['posts', 'b'], ['alerts', 'i'], ['omens', 'span'], ['threats', 'span']]) pool($(id), tag, 0); $('book').classList.remove('pulse'); };
-const P = {}; let hudT = 0;
+const P = {}, TOP = 142; let hudT = 0, low = 44; // badges stay below the HUD and the call button, and above the message box
+const inside = (x, w) => (w + 16 > view.w ? view.w / 2 : Math.max(w / 2 + 8, Math.min(view.w - w / 2 - 8, x))); // keeps a label of width w on the screen
+const magicLines = (p) => { // what a tower's magic does, in words
+  const el = p.el || (game.level.magic && TOWERS[p.act.kind]?.el); if (!el) return '';
+  const list = (els) => els.map((k) => `${icon(k, 18)}${ELEMENTS[k].name}`).join(' ');
+  return `<small class="beats"><em>Beats</em>${list(beats(el))}</small><small class="heals"><em>Heals</em>${list(heals(el))}</small>`;
+};
 function hud(dt) {
   const g = game, h = g.hero, c = $('coinN');
   const d = h.coins - shownCoins; if (d) { const st = Math.sign(d) * Math.max(1, Math.ceil(Math.abs(d) * Math.min(1, dt * 14))); shownCoins += Math.abs(st) > Math.abs(d) ? d : st; c.textContent = shownCoins; c.className = d > 0 ? 'up' : 'down'; } else if (c.className) c.className = ''; if (c.textContent !== String(shownCoins)) c.textContent = shownCoins;
   // names over nearby pads
   const near = g.pads.filter((p) => p.on && Math.hypot(p.x - h.x, p.z - h.z) < 5).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z)).slice(0, 1), ls = pool($('labels'), 'b', near.length);
-  near.forEach((p, i) => { view.project(p.x, 0.1, p.z + 1.9, P); const w = P.on; ls[i].hidden = !w; if (!w) return; if (ls[i].dataset.id !== p.id) { ls[i].dataset.id = p.id; ls[i].textContent = p.label; } ls[i].style.transform = `translate(${P.x}px,${P.y}px) translate(-50%,0)`; });
+  near.forEach((p, i) => { view.project(p.x, 0.1, p.z + 1.9, P); const w = P.on; ls[i].hidden = !w; if (!w) return; const key = `${g.L} ${p.id}`; if (ls[i].dataset.id !== key) { ls[i].dataset.id = key; ls[i].innerHTML = p.label + magicLines(p); ls[i].w = ls[i].offsetWidth; } ls[i].style.transform = `translate(${inside(P.x, ls[i].w)}px,${P.y}px) translate(-50%,0)`; });
   // towers with nobody to work them, how many archers each post holds, and how many wait at the camp
   const room = g.towers.filter((t) => g.idle(t)).map((t) => [t.x, 5.3, t.z, 'Needs 1 person', 'need']);
   if (g.party.length) for (const t of g.towers) if (!g.needsCrew(t) && g.seats(t) > 0) room.push([t.x, 5.3, t.z, `${t.men.length}/${t.def.seats}`]);
@@ -190,7 +215,8 @@ function hud(dt) {
   hot.forEach((q, i) => { view.project(q.x, 0.5, q.z, P); const a = Math.atan2(-P.ny * view.h, P.nx * view.w), mx = view.w / 2 - 44, my = view.h / 2 - 44, k = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)); as[i].style.transform = `translate(${view.w / 2 + Math.cos(a) * k}px,${view.h / 2 + Math.sin(a) * k}px) rotate(${a}rad)`; });
   omens(); threats();
   hudT -= dt; if (hudT > 0) return; hudT = 0.12;
-  $('hallN').textContent = `${Math.ceil((g.hall.hp / g.hall.maxHp) * 100)}%`;
+  low = $('teach').hidden ? 44 : view.h - $('teach').offsetTop + 28;
+  $('hallN').textContent = `${Math.max(0, Math.ceil((g.hall.hp / g.hall.maxHp) * 100))}%`;
   $('party').hidden = !g.muster.on; $('partyN').textContent = `${g.party.length}/${PARTY_MAX}`; $('party').classList.toggle('full', g.party.length === PARTY_MAX);
   const w = $('wave'), of = g.level.endless ? '' : ` of ${g.waveTotal}`; w.classList.toggle('rest', g.quiet && !g.enemies.length);
   if (g.quiet && g.wave + 1 < g.waveTotal && !g.enemies.length) { $('waveN').textContent = g.wave < 0 ? 'Get ready' : `Wave ${g.wave + 2} in ${Math.max(1, Math.ceil(g.waveT))}`; $('waveFill').style.width = `${Math.min(100, (g.waveT / 7) * 100)}%`; }
@@ -201,26 +227,29 @@ function hud(dt) {
 // Badges that follow a spot on the field, or wait at the screen edge pointing to it. `lift` puts an on-screen badge above the spot.
 function pin(el, x, y, z, lift) {
   view.project(x, y, z, P);
-  el.classList.toggle('edge', !P.on);
-  if (P.on) { el.style.transform = `translate(${P.x}px,${P.y}px) translate(-50%,${lift ? 'calc(-100% - 14px)' : '-50%'})`; return; }
+  if (el.classList.toggle('edge', !P.on) !== el.edge) { el.edge = !P.on; el.w = 0; } // badges at the edge are shorter on phones
   if (!el.w) el.w = el.offsetWidth;
+  if (P.on) { const up = lift ? 34 : 0; el.style.transform = `translate(${inside(P.x, el.w)}px,${Math.max(TOP, Math.min(view.h - low, P.y - up))}px) translate(-50%,-50%)`; return; }
   const a = Math.atan2(-P.ny * view.h, P.nx * view.w), cos = Math.cos(a), sin = Math.sin(a), cx = view.w / 2, cy = view.h / 2, hw = (el.w || 60) / 2;
-  const top = 142, // below the HUD and the call button
-     mx = cx - hw - 16, my = sin < 0 ? cy - top : cy - 44;
+  const mx = cx - hw - 16, my = sin < 0 ? cy - TOP : cy - low;
   const k = Math.min(mx / Math.abs(cos || 1e-6), my / Math.abs(sin || 1e-6));
   el.style.transform = `translate(${cx + cos * k}px,${cy + sin * k}px) translate(-50%,-50%)`;
   el.style.setProperty('--a', `${a}rad`); el.style.setProperty('--d', `${Math.min(hw / Math.abs(cos || 1e-6), 20 / Math.abs(sin || 1e-6)) + 3}px`);
 }
-function omens() { // what each side is sending now and next
-  const g = game, list = [];
+function omens() { // what each side is sending now and next, with the seconds left between waves
+  const g = game, list = [], secs = g.quiet && g.wave + 1 < g.waveTotal ? Math.max(1, Math.ceil(g.waveT)) : 0;
   for (const s of g.sites) { if (!s.open) continue; const f = g.foesOf(s.road); if (f.now || f.next) list.push([s, f]); }
   const box = pool($('omens'), 'span', list.length);
   list.forEach(([s, { now, next }], i) => {
-    const el = box[i], both = now && next && now.join() !== next.join(), main = next || now, key = `${both ? now.join() : ''}>${main.join()}`;
+    const el = box[i], change = next && now?.join() !== next.join(), main = change ? next : now, key = `${now || ''}>${change ? next : ''}`;
     if (el.dataset.key !== key) {
       el.dataset.key = key; el.w = 0; el.style.borderColor = ELEMENTS[main[0]].color;
-      el.innerHTML = (both ? now.map((k) => icon(k, 16)).join('') + '<em>&#8594;</em>' : '') + main.map((k) => icon(k, 26)).join('') + '<u></u>';
+      const part = (word, els) => `<em>${word}</em>${els.map((k) => icon(k, 24)).join('')}`;
+      el.innerHTML = (now ? `<i class="${change ? 'now' : ''}">${part('Now', now)}${change ? '<s></s>' : ''}</i>` : '') + (change ? part('Next', next) + '<b></b>' : '') + '<u></u>';
+      el.secs = null;
     }
+    if (change && el.secs !== secs) { if (!el.secs !== !secs) el.w = 0; el.secs = secs; el.querySelector('b').textContent = secs || ''; }
+    el.classList.toggle('look', !!changeLesson.on && changeLesson.site === s);
     pin(el, s.x, g.towers.some((t) => t.slot === s.id) ? 5.6 : 2.2, s.z, true);
   });
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { LEVELS, ENDLESS, ENEMIES, PARTY_MAX, TOWERS } from '../src/data.js';
 import { Game } from '../src/sim.js';
 import { Bot } from '../src/bot.js';
-import { ELEMENTS, ORDER, matchup, sides, choices, FAT } from '../src/elements.js';
+import { ELEMENTS, ORDER, SMALL, matchup, beats, heals, sides, choices, FAT } from '../src/elements.js';
 
 const all = [...LEVELS, ENDLESS];
 const run = (g, secs, drive = () => ({ x: 0, z: 0 }), dt = 1 / 30) => { for (let t = 0; t < secs && !g.over; t += dt) { g.step(dt, drive(g, dt)); g.events.length = 0; } return g; };
@@ -276,4 +276,19 @@ test('wallbreakers only come on the levels that announce them', () => {
 test('a wall built in front of a wallbreaker becomes his target', () => {
   const g = camp(LEVELS[8], ['T1', 'T2', 'M1', 'RC', 'W1']), e = g.spawn('breaker', 0); assert.notEqual(e.mark.gate.ring, 'bailey');
   g.complete(g.pads.find((p) => p.id === 'BAILEY')); quiet(g, 0.2); assert.equal(e.mark.gate.ring, 'bailey');
+});
+
+test('the badge says now until the last monster of that side is dead, then only next', () => {
+  const g = camp(LEVELS[6]); g.wave = 4; const [was, next] = [4, 5].map((w) => g.sidesAt(w)[0]); assert.notDeepEqual(was, next, 'level 7 turns after wave 5');
+  assert.deepEqual(g.foesOf(0), { now: null, next });
+  g.queue = [{ t: 9, road: 0, type: SMALL[was[0]] }]; assert.deepEqual(g.foesOf(0).now, was, 'one is still to come');
+  g.queue = []; const e = g.spawn(SMALL[was[0]], 0, 5); g.spawn('grunt', 0, 5); g.spawn(SMALL[next[0]], 1, 5);
+  assert.deepEqual(g.foesOf(0).now, was); g.hurt(e, 1e6, 'magic', 'tower', null); quiet(g, 0.1); assert.equal(g.foesOf(0).now, null, 'raiders and other sides do not count');
+});
+
+test('what a tile says it beats and heals agrees with the rules', () => {
+  for (const el of ORDER) {
+    assert.ok(beats(el).length && beats(el).length <= 2, 'fits on the tile');
+    for (const foe of ORDER) { assert.equal(beats(el).includes(foe), ELEMENTS[foe].hurtBy.includes(el)); assert.equal(heals(el).includes(foe), ELEMENTS[foe].fedBy.includes(el)); }
+  }
 });

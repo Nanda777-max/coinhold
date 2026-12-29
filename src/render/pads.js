@@ -1,4 +1,4 @@
-import { ELEMENTS, ICONS } from '../elements.js';
+import { ELEMENTS, ICONS, beats } from '../elements.js';
 // Paints the building pads: dark green tile, white corner brackets, icon, price, blue fill as you pay.
 const I = { // icons on a 64 box
   tower: (x) => { x.fillRect(12, 18, 40, 8); x.fillRect(16, 26, 6, 32); x.fillRect(42, 26, 6, 32); x.fillRect(12, 8, 7, 10); x.fillRect(28, 8, 8, 10); x.fillRect(45, 8, 7, 10); x.save(); x.translate(32, 42); x.rotate(0.7); x.fillRect(-18, -2.5, 36, 5); x.rotate(-1.4); x.fillRect(-18, -2.5, 36, 5); x.restore(); },
@@ -26,10 +26,17 @@ export function drawPad(c, p) {
   if (f > 0) { x.fillStyle = el ? 'rgba(255,255,255,.34)' : '#2563f0'; x.fillRect(m, m + w * (1 - f), w, w * f); }
   x.strokeStyle = el ? el.color : '#fff'; x.lineWidth = 11; const k = 48, a = m - 8, b = S - m + 8;
   x.beginPath(); for (const [px, py, sx, sy] of [[a, a, 1, 1], [b, a, -1, 1], [a, b, 1, -1], [b, b, -1, -1]]) { x.moveTo(px + sx * k, py); x.lineTo(px, py); x.lineTo(px, py + sy * k); } x.stroke();
-  // the tile itself is turned 45 degrees on the ground, so turn the text most of the way back
-  x.save(); x.translate(S / 2, S / 2); x.rotate(0.5);
-  drawIcon(x, p.icon, 0, el ? -46 : -42, el ? 72 : 58, el ? el.color : '#dff3ea');
-  const left = String(p.cost - p.paid); x.font = `${left.length > 2 ? 74 : 88}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  // the tile itself is turned 45 degrees on the ground, so turn the text most of the way back (all the way where there is a line to read)
+  x.save(); x.translate(S / 2, S / 2); x.rotate(el ? Math.PI / 4 : 0.5);
+  const left = String(p.cost - p.paid); x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (el) { // reads top to bottom: this wizard, beats these, for this price
+    drawIcon(x, p.icon, 0, -76, 62, el.color);
+    const foes = beats(p.el), size = 62, word = 100, all = word + foes.length * (size + 2); let at = -all / 2;
+    x.font = '42px "Lilita One", sans-serif'; x.fillStyle = '#fff'; x.fillText('beats', at + word / 2 - 4, -3); at += word;
+    for (const f of foes) { drawIcon(x, f, at + size / 2, -8, size, ELEMENTS[f].color); at += size + 2; }
+    x.translate(-4, 32); x.scale(0.86, 0.86);
+  } else drawIcon(x, p.icon, 0, -42, 58, '#dff3ea');
+  x.font = `${left.length > 2 ? 74 : 88}px "Lilita One", sans-serif`;
   const tw = x.measureText(left).width, cx = -20; x.lineWidth = 10; x.strokeStyle = 'rgba(8,30,28,.85)'; x.lineJoin = 'round'; x.strokeText(left, cx, 36); x.fillStyle = '#fff'; x.fillText(left, cx, 36);
   const ox = cx + tw / 2 + 24; x.fillStyle = '#b8660c'; x.beginPath(); x.arc(ox, 38, 21, 0, 7); x.fill(); x.fillStyle = '#ffb62e'; x.beginPath(); x.arc(ox, 35, 20, 0, 7); x.fill(); x.fillStyle = '#e88f12'; x.fillRect(ox - 4, 24, 8, 22);
   x.restore();
