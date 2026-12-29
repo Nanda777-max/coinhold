@@ -1,0 +1,61 @@
+# Coinhold
+
+A 3D castle defence game for the browser, played with one thumb or the keyboard. Walk the hero around, shoot raiders, stack their coins on your back, and stand on priced pads to build the hold.
+
+## Play
+
+    npm start
+
+Then open http://localhost:5230. There is nothing to install and no build step.
+
+- **Move:** drag anywhere, WASD or arrow keys. The hero shoots on their own.
+- **Build:** stand on a pad to pay for it. Part payments are kept.
+- **Recruit:** build the Recruit Camp, then stand in its circle. Up to five archers join you and shoot while you walk.
+- **Lend:** stand still by an archer post to send your archers up, one at a time. Go back to the camp for more.
+- **Man your towers:** archer posts come with an archer. Every other tower does nothing until you send one person up. Stand beside it to do so.
+- **Pick your magic:** from level 5, elemental monsters arrive. Each road has a wizard site, and a badge shows which element that side brings next. The right wizard does double damage. The wrong one heals the monster and makes it grow.
+- **Manual:** the book button or M shows what hurts and what feeds each element.
+- **Wallbreakers:** on some levels a bomber heads for a marked wall. Only the hero's own shots can hurt them. If the bomb goes off, raiders walk in through the hole and nearby towers are knocked out for a while.
+- **Pause:** Esc or P.
+
+### Which magic beats what
+
+| Monster | Double damage from | Fed by |
+| --- | --- | --- |
+| Fire | Water | Fire, Thorn |
+| Water | Fire, Storm | Water |
+| Thorn | Fire, Alchemy | Thorn, Water |
+| Storm | Thorn, Alchemy | Storm |
+| Alchemy | Water, Thorn | Alchemy, Fire |
+
+Frost Towers count as water and Storm Spires as storm. Arrows, swords and cannonballs do half damage to elementals and never feed them.
+
+## What is in it
+
+- 18 levels in six lands, with a boss every third level, plus an endless siege that opens after level 3.
+- 11 raider types, 11 elemental monsters, wallbreakers and 6 bosses, introduced a few at a time. Two of the bosses change element as they fight.
+- Five element towers with three tiers each: Fire Wizard, Water Wizard, Thorn Druid, Storm Caller and Alchemist.
+- Archer towers that branch into cannon, frost, ballista and storm towers.
+- A recruit camp with three ranks of archers, who follow the hero or crew the archer posts.
+- Swordsmen, archers and cavalry, each with upgrades.
+- Six hero weapons and six permanent kingdom upgrades, bought with crowns.
+
+Progress is saved in the browser's local storage.
+
+## Code
+
+| Path | Job |
+| --- | --- |
+| `src/data.js` | All numbers and names: raiders, towers, squads, weapons, levels, tuning |
+| `src/elements.js` | Which magic beats or feeds which monster, and what each side sends |
+| `src/layout.js` | Roads, walls, gates and pad positions for each level |
+| `src/sim.js` | The game itself. No drawing, so it also runs in Node |
+| `src/bot.js` | A simple player for the title screen and balance runs |
+| `src/render/` | Three.js models, pads and camera |
+| `src/main.js` | Screens, HUD and the play loop |
+
+    npm test                          # rules tests
+    npm run balance -- 0.8 3 1 18     # bot skill, seeds, first level, last level
+    sh test/bal.sh 0.8 3              # the same for every level at once
+
+Three.js is MIT licensed. Lilita One and Nunito use the SIL Open Font License. Licence texts sit beside the files.

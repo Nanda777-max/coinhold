@@ -1,0 +1,12 @@
+{
+  "name": "coinhold",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One-thumb castle defence: carry coins, stand on pads, build an army.",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/",
+    "balance": "node test/balance.mjs"
+  }
+}

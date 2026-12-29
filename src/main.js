@@ -1,0 +1,307 @@
+// Ties everything together: screens, the play loop, HUD.
+import { LEVELS, ENDLESS, ENDLESS_UNLOCK, PARTY_MAX, ENEMIES, WEAPONS, WEAPON_MAX, weaponCost, weaponMul, PERKS, PERK_MAX, perkCost, BIOMES, MAGES, reward, endlessReward } from './data.js';
+import { Game } from './sim.js';
+import { Bot } from './bot.js';
+import { View } from './render/view.js';
+import { makePortraits } from './render/portraits.js';
+import { Input } from './input.js';
+import { Sound } from './audio.js';
+import * as Save from './save.js';
+import { ELEMENTS, ORDER, ICONS, SMALL, BIG } from './elements.js';
+
+const $ = (id) => document.getElementById(id);
+const save = Save.load(), sound = new Sound();
+sound.set(save.sound, save.music);
+let view, input, pics = {}, game = null, bot = null, mode = 'menu', screen = 'menu', endT = 0, teach = 0, collected = false, shownCoins = 0, bannerT = 0, cards = [], cardT = 0, manualFrom = 'menu';
+
+// ---------------------------------------------------------------- screens
+function show(id) {
+  screen = id;
+  for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
+  if (id === 'menu') drawMenu(); if (id === 'levels') drawLevels(); if (id === 'armory') drawArmory(); if (id === 'options') drawOptions($('optionList'));
+}
+const nextLevel = () => Math.min(LEVELS.length, Save.cleared(save) + 1);
+const crowns = () => document.querySelectorAll('[data-crowns]').forEach((e) => (e.textContent = save.crowns));
+const starRow = (n) => [1, 2, 3].map((i) => `<i class="star${i <= n ? ' on' : ''}"></i>`).join('');
+
+const icon = (el, size = 16) => `<svg class="el" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path fill="${ELEMENTS[el].color}" fill-rule="evenodd" d="${ICONS[el]}"/></svg>`;
+const BOMB = '<svg class="bomb" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="15" r="8" fill="#1b1b22" stroke="#fff" stroke-width="1.6"/><path d="M14.5 9.5 17 7c1.5-2 3-2 4.5-.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="8" r="2.4" fill="#ffd84a"/></svg>';
+const pic = (key, alt = '', cls = '') => `<img${cls ? ` class="${cls}"` : ''} alt="${alt}" src="${pics[key] || ''}">`;
+
+// ---------------------------------------------------------------- manual
+function drawManual() {
+  const level = manualFrom === 'menu' ? null : game.level, here = ORDER.filter((el) => level?.magic?.els.includes(el)), rest = ORDER.filter((el) => !here.includes(el));
+  const chips = (list) => list.map((el) => `<span class="tag">${icon(el)}${ELEMENTS[el].name}</span>`).join('');
+  const foe = (el) => {
+    const e = ELEMENTS[el], met = LEVELS.find((l) => l.magic?.els.includes(el));
+    return `<article class="foe" style="border-color:${e.color}"><div class="faces">${pic(SMALL[el], ENEMIES[SMALL[el]].name)}${pic(BIG[el], ENEMIES[BIG[el]].name, 'large')}</div><h4>${icon(el, 22)}${e.name}</h4>${met ? `<p class="met">First met on level ${met.id}</p>` : ''}<p class="hurt"><b>Hurt by</b>${chips(e.hurtBy)}</p><p class="fed"><b>Fed by</b>${chips(e.fedBy)}</p><p>${e.why}</p></article>`;
+  };
+  const group = (title, list) => list.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="foes">${list.map(foe).join('')}</div>` : '';
+  const row = (key, name, text) => `<div class="guide">${pic(key)}<div><b>${name}</b><p>${text}</p></div></div>`;
+  $('manualList').innerHTML = (here.length ? group('On this level', here) + group('Elsewhere', rest) : group('', ORDER))
+    + `<h3>Towers</h3><div class="foes">${ORDER.map((el) => row('mage_' + el, `${icon(el)} ${MAGES[el].name}`, MAGES[el].text)).join('')}</div>`
+    + `<ul class="rules">${['Frost Towers count as water. Storm Spires count as storm.', 'Arrows, swords and cannonballs do half damage to elementals.', 'Right magic does double damage. Wrong magic heals the monster and makes it grow.', 'Every tower except an archer post needs one of your people to work it. Stand beside it to send one up.'].map((t) => `<li>${t}</li>`).join('')}</ul>`
+    + `<div class="foes">${row('breaker', 'Wallbreaker', 'Only your own shots hurt him. Get to the marked wall before his bomb goes off. A hole lets raiders walk past the gate.')}</div>`;
+}
+function openManual() {
+  manualFrom = mode === 'play' ? 'play' : mode === 'paused' ? 'paused' : 'menu';
+  if (manualFrom === 'play') pause(true);
+  drawManual(); show('manual'); $('manualList').scrollTop = 0;
+}
+function closeManual() { if (manualFrom === 'play') pause(false); else show(manualFrom); }
+
+function drawMenu() {
+  crowns(); const n = nextLevel(), all = Save.cleared(save) >= LEVELS.length;
+  $('play').textContent = n === 1 ? 'Play' : all ? 'Endless siege' : `Level ${n}`;
+  $('menuSub').textContent = n === 1 ? 'Carry the coins. Build the hold. Break the siege.' : all ? 'Every land is free. For now.' : LEVELS[n - 1].name;
+}
+function drawLevels() {
+  const top = nextLevel(); $('starN').textContent = `${LEVELS.reduce((a, l) => a + (save.stars[l.id] || 0), 0)}/${LEVELS.length * 3}`;
+  $('levelList').innerHTML = Object.keys(BIOMES).map((b) => `<div class="land ${b}" style="background:${BIOMES[b].grass}"><h3>${BIOMES[b].name}</h3><div class="row">${LEVELS.filter((l) => l.biome === b).map((l) => `<button class="level${l.boss ? ' boss' : ''}${l.id === top ? ' next' : ''}" data-level="${l.id}" ${l.id > top ? 'disabled' : ''}><em>${l.id}</em>${l.name}<span>${starRow(save.stars[l.id] || 0)}</span>${l.magic || l.breakers ? `<span class="els">${(l.magic?.els || []).map((el) => icon(el, 14)).join('')}${l.breakers ? BOMB : ''}</span>` : ''}</button>`).join('')}</div></div>`).join('')
+    + `<div class="land" style="background:#d9cfe6"><h3>Endless siege</h3><div class="row" style="grid-template-columns:1fr"><button class="level" data-level="99" ${Save.cleared(save) < ENDLESS_UNLOCK ? 'disabled' : ''}>${Save.cleared(save) < ENDLESS_UNLOCK ? `Clear level ${ENDLESS_UNLOCK} to open` : save.best ? `Best: wave ${save.best}` : 'No last wave. How long can you hold?'}</button></div></div>`;
+}
+function drawArmory() {
+  crowns(); const done = Save.cleared(save);
+  $('weaponList').innerHTML = Object.entries(WEAPONS).map(([k, w]) => {
+    const lvl = save.weapons[k] || 0, open = done >= w.unlock, cost = weaponCost(lvl || 1), dmg = Math.round(w.dmg * weaponMul(lvl || 1) * (w.count || 1));
+    const acts = !open ? `<span>Clear level ${w.unlock}</span>` : [save.weapon === k ? '<span>Equipped</span>' : `<button data-equip="${k}">Equip</button>`, lvl < WEAPON_MAX ? `<button class="crowns" data-forge="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Upgrade ${w.name} for ${cost} crowns">${cost}</button>` : '<span>Max</span>'].join('');
+    return `<div class="item${save.weapon === k ? ' on' : ''}${open ? '' : ' locked'}"><img alt="" src="${pics['w_' + k] || ''}"><div><b>${w.name}</b><p>${w.text} ${dmg} damage.</p></div><div class="acts">${acts}</div></div>`;
+  }).join('');
+  $('perkList').innerHTML = Object.entries(PERKS).map(([k, p]) => {
+    const n = save.perks[k] || 0, cost = perkCost(n);
+    return `<div class="item perk"><div><b>${p.name}</b><p>${p.text(Math.min(PERK_MAX, n + (n < PERK_MAX ? 1 : 0)))}</p><div class="pips">${Array.from({ length: PERK_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>${n < PERK_MAX ? `<button class="crowns" data-perk="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Buy ${p.name} for ${cost} crowns">${cost}</button>` : '<span>Max</span>'}</div>`;
+  }).join('');
+}
+const OPTS = { sound: 'Sound effects', music: 'Music', guide: 'Guide arrows', calm: 'No screen shake' };
+function drawOptions(box) { box.innerHTML = Object.entries(OPTS).map(([k, n]) => `<button class="toggle" data-opt="${k}" aria-pressed="${!!save[k]}">${n}</button>`).join(''); }
+function applyOptions() { sound.set(save.sound, save.music); view.guide = save.guide; view.calm = save.calm; }
+
+// ---------------------------------------------------------------- starting and ending a level
+function demo() { // the title screen shows a real battle, fast-forwarded to a grown base
+  const level = LEVELS[[2, 4, 7, 10][Math.floor(Save.cleared(save) / 3) % 4]];
+  game = new Game({ level, seed: 3, meta: { weapon: save.weapon, weapons: save.weapons, perks: { tower: 5, gate: 8, mine: 6, chest: 4, troop: 5 } } }); bot = new Bot(1);
+  view.load(game);
+  for (let i = 0; i < 30 * 115 && !game.over; i++) { game.step(1 / 30, bot.input(game, 1 / 30)); for (const e of game.events) if (['build', 'pad', 'padGone', 'walls'].includes(e.type)) view.event(e); game.events.length = 0; }
+  view.fx.length = view.lumps.length = view.fly.length = 0; view.beams.forEach((b) => (b.t = 0.99)); view.pops.forEach((p) => (p.t = 1)); view.shake = 0; view.orbit = true; view.look.set(5, 0, 5); view.dist = 38;
+  mode = 'menu';
+}
+function play(id) {
+  const level = id === 99 ? ENDLESS : LEVELS[id - 1];
+  game = new Game({ level, seed: (Date.now() % 100000) + 1, meta: save }); bot = null;
+  view.orbit = false; view.load(game); view.dist = 40;
+  mode = 'play'; endT = 0; teach = level.id === 1 && !save.stars[1] ? 1 : 0; collected = false; shownCoins = game.hero.coins; cards = []; cardT = 0; $('card').hidden = true; input.used = false;
+  clearMarks(); $('book').hidden = !(level.magic || level.breakers);
+  show('none'); $('hud').hidden = false; $('teach').hidden = true; input.live = true;
+  banner(level.name, level.news, 3.4);
+}
+function pause(on) {
+  if (on && mode !== 'play') return;
+  mode = on ? 'paused' : 'play'; input.live = !on; input.release();
+  if (on) { $('pauseInfo').textContent = `${game.level.name}. ${game.level.endless ? `Wave ${game.wave + 1}` : `Wave ${Math.max(1, game.wave + 1)} of ${game.waveTotal}`}. ${game.stats.kills} raiders beaten.`; drawOptions($('pauseOptions')); show('paused'); } else show('none');
+}
+function finish() {
+  const l = game.level, won = game.over === 'win', stars = won ? game.stars() : 0, before = save.stars[l.id] || 0;
+  let gain;
+  if (l.endless) { gain = endlessReward(game.wave); save.best = Math.max(save.best, game.wave + 1); } else { gain = reward(l.id, Math.max(0, stars - before), won); if (won) save.stars[l.id] = Math.max(before, stars); }
+  save.crowns += gain; save.seen = [...game.seen]; Save.store(save);
+  $('hud').hidden = true; $('card').hidden = true; $('teach').hidden = true; clearMarks(); mode = 'end'; input.live = false;
+  $('endStars').innerHTML = l.endless ? '' : starRow(stars);
+  $('endTitle').textContent = won ? (l.id === LEVELS.length ? 'The siege is broken' : 'Hold secured') : l.endless ? `Wave ${game.wave + 1}` : 'The hall has fallen';
+  const news = won && l.id < LEVELS.length ? Object.values(WEAPONS).find((w) => w.unlock === l.id) : null;
+  $('endText').textContent = won ? (news && !before ? `${news.name} is now in the armory.` : stars < 3 ? 'Keep the hall above 95% health for three stars.' : 'Not a scratch on the hall.') : l.endless ? `Best: wave ${save.best}. ${game.stats.kills} raiders beaten.` : TIPS[Math.floor(Math.random() * TIPS.length)];
+  $('endGain').textContent = `+${gain}`;
+  const m = $('endMain'); if (won && l.id < LEVELS.length) { m.textContent = `Level ${l.id + 1}`; m.dataset.level = l.id + 1; } else { m.textContent = won ? 'Endless siege' : 'Try again'; m.dataset.level = won ? 99 : l.id; }
+  $('endAgain').hidden = !won; show('end');
+}
+const TIPS = ['Mines first: coins now mean towers later.', 'Spend crowns in the armory before trying again.', 'Fight beside your gate. Your shots count as much as a tower.', 'Upgrade walls early. A broken gate lets everyone through.', 'Cannons and swords break shields and rams. Arrows do not.', 'Half-paid pads remember your coins. Come back and finish them.'];
+
+// ---------------------------------------------------------------- messages
+function banner(text, sub = '', secs = 2, boss = false) { const b = $('banner'); b.textContent = text; if (sub) { const s = document.createElement('small'); s.textContent = sub; b.append(s); } b.classList.toggle('boss', boss); b.classList.add('on'); bannerT = secs; }
+function onEvent(e) {
+  view.event(e);
+  if (mode === 'menu') return;
+  sound.event(e);
+  if (e.type === 'wave') { const last = e.n === e.total; banner(e.boss ? ENEMIES[e.boss].name : last ? 'Final wave' : `Wave ${e.n}`, e.opened.length ? 'A new road is under attack' : e.boss ? ENEMIES[e.boss].tip : '', e.boss ? 3 : 1.7, !!e.boss); }
+  else if (e.type === 'newEnemy' && !ENEMIES[e.enemy].boss) cards.push(e.enemy);
+  else if (e.type === 'gateBreak') banner('Gate down!', '', 1.4, true);
+  else if (e.type === 'breaker') banner('Wallbreaker', 'Only you can stop him. Run to the marked wall.', 3, true);
+  else if (e.type === 'breach') banner('Wall breached', 'Raiders are pouring through the hole.', 2, true);
+  else if (e.type === 'breakerDown') banner('Wall saved', '', 1.4);
+  else if (e.type === 'shift') banner(`${ELEMENTS[e.el].name} form`, 'Its weakness has changed.', 1.6, true);
+  else if (e.type === 'heroDown') banner('You are down', e.lost ? `Dropped ${e.lost} coins. Back in a moment.` : 'Back in a moment.', 2.6, true);
+  else if (e.type === 'collect') collected = true;
+  else if (e.type === 'build' && e.act.t === 'towerUp') banner(e.pad.label, '', 1.2);
+}
+function bandLesson() { // shown once, on whichever level the first recruit camp is built
+  const g = game, b = bandLesson; if (save.band || !g.muster.on) return '';
+  const step = g.lent ? 3 : g.party.length ? 2 : 1; if (b.step !== step || b.g !== g) { b.step = step; b.g = g; b.t = g.time; }
+  const spent = g.time - b.t;
+  if (spent > [0, 60, 25, 6][step]) { if (step > 1) { save.band = true; Save.store(save); teach = 0; } return ''; }
+  return ['', 'Stand in the camp to pick up archers', 'They shoot as you walk. Stand still by an archer post to lend them', `Come back to the camp for more. Up to ${PARTY_MAX} can follow you`][step];
+}
+function towerLesson() { // wizard sites first, then towers with nobody to work them
+  const g = game, m = towerLesson; if (m.g !== g) { m.g = g; m.a = m.b = null; }
+  const done = (k) => { save[k] = true; Save.store(save); };
+  m.book = false;
+  if (!save.magic) {
+    const site = g.sites.find((q) => q.open && (g.foesOf(q.road).next || g.foesOf(q.road).now));
+    if (g.towers.some((t) => t.site) || (m.a !== null && g.time - m.a > 40)) done('magic');
+    else if (site) { const f = g.foesOf(site.road); m.a ??= g.time; m.book = true; return `${ELEMENTS[(f.next || f.now)[0]].name} monsters are coming on one side. Open the manual, then pick a wizard tower`; }
+  }
+  if (!save.crew) {
+    const idle = g.towers.some((t) => g.idle(t));
+    if (m.b !== null && (!idle || g.time - m.b > 40)) done('crew');
+    else if (idle) { m.b ??= g.time; return 'This tower needs one person. Bring an archer from the camp and stand beside it'; }
+  }
+  return '';
+}
+function lesson() {
+  const g = game, el = $('teach'); let s = teach === 0 || teach === 5 ? bandLesson() : '';
+  $('book').classList.remove('pulse');
+  if (s) { el.hidden = false; if (el.textContent !== s) el.textContent = s; lesson.t = g.time; return; }
+  if (!teach && (s = towerLesson())) { el.hidden = false; if (el.textContent !== s) el.textContent = s; $('book').classList.toggle('pulse', towerLesson.book); return; }
+  if (!teach) { el.hidden = true; return; }
+  if (teach === 1) { s = matchMedia('(pointer: coarse)').matches ? 'Drag anywhere to walk' : 'Walk with WASD, arrow keys, or drag'; if (input.used) teach = 2; }
+  else if (teach === 2) { s = 'You shoot on your own. Grab the coins!'; if (g.hero.coins >= 7 || g.done.has('T1')) teach = 3; }
+  else if (teach === 3) { s = 'Stand on the pad to pay for it'; if (g.done.has('T1')) teach = 4; }
+  else if (teach === 4) { s = g.done.has('M1') ? 'The mine digs coins. Pick up the pile!' : 'Build the mine for steady coins'; if (collected) { teach = 5; lesson.t = game.time; } }
+  else if (teach === 5) { s = 'Follow the arrows. Hold every wave!'; if (g.time - lesson.t > 5) teach = 0; }
+  el.hidden = !teach; if (el.textContent !== s) el.textContent = s;
+}
+
+// ---------------------------------------------------------------- HUD
+const pool = (box, tag, n) => { while (box.children.length < n) box.append(document.createElement(tag)); for (let i = 0; i < box.children.length; i++) box.children[i].hidden = i >= n; return box.children; };
+const clearMarks = () => { for (const [id, tag] of [['labels', 'b'], ['posts', 'b'], ['alerts', 'i'], ['omens', 'span'], ['threats', 'span']]) pool($(id), tag, 0); $('book').classList.remove('pulse'); };
+const P = {}; let hudT = 0;
+function hud(dt) {
+  const g = game, h = g.hero, c = $('coinN');
+  const d = h.coins - shownCoins; if (d) { const st = Math.sign(d) * Math.max(1, Math.ceil(Math.abs(d) * Math.min(1, dt * 14))); shownCoins += Math.abs(st) > Math.abs(d) ? d : st; c.textContent = shownCoins; c.className = d > 0 ? 'up' : 'down'; } else if (c.className) c.className = ''; if (c.textContent !== String(shownCoins)) c.textContent = shownCoins;
+  // names over nearby pads
+  const near = g.pads.filter((p) => p.on && Math.hypot(p.x - h.x, p.z - h.z) < 5).sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z)).slice(0, 1), ls = pool($('labels'), 'b', near.length);
+  near.forEach((p, i) => { view.project(p.x, 0.1, p.z + 1.9, P); const w = P.on; ls[i].hidden = !w; if (!w) return; if (ls[i].dataset.id !== p.id) { ls[i].dataset.id = p.id; ls[i].textContent = p.label; } ls[i].style.transform = `translate(${P.x}px,${P.y}px) translate(-50%,0)`; });
+  // towers with nobody to work them, how many archers each post holds, and how many wait at the camp
+  const room = g.towers.filter((t) => g.idle(t)).map((t) => [t.x, 5.3, t.z, 'Needs 1 person', 'need']);
+  if (g.party.length) for (const t of g.towers) if (!g.needsCrew(t) && g.seats(t) > 0) room.push([t.x, 5.3, t.z, `${t.men.length}/${t.def.seats}`]);
+  if (g.party.length < PARTY_MAX && g.muster.ready.length) room.push([g.muster.x, 2.2, g.muster.z, `${g.muster.ready.length} ready`]);
+  const ps = pool($('posts'), 'b', room.length);
+  room.forEach(([x, y, z, text, cls = ''], i) => { view.project(x, y, z, P); ps[i].hidden = !P.on; if (ps[i].className !== cls) ps[i].className = cls; if (ps[i].textContent !== text) ps[i].textContent = text; ps[i].style.transform = `translate(${P.x}px,${P.y}px) translate(-50%,-50%)`; });
+  // red markers at the screen edge for gates in trouble
+  const hot = g.gates.filter((q) => q.live && (q.hit < 2 && !q.broken || q.broken && (q.fix || 0) < 0.1)).concat(g.hall.hit > 0 ? [{ x: 0, z: 0 }] : []).filter((q) => { view.project(q.x, 0.5, q.z, P); return !P.on; }), as = pool($('alerts'), 'i', hot.length);
+  hot.forEach((q, i) => { view.project(q.x, 0.5, q.z, P); const a = Math.atan2(-P.ny * view.h, P.nx * view.w), mx = view.w / 2 - 44, my = view.h / 2 - 44, k = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)); as[i].style.transform = `translate(${view.w / 2 + Math.cos(a) * k}px,${view.h / 2 + Math.sin(a) * k}px) rotate(${a}rad)`; });
+  omens(); threats();
+  hudT -= dt; if (hudT > 0) return; hudT = 0.12;
+  $('hallN').textContent = `${Math.ceil((g.hall.hp / g.hall.maxHp) * 100)}%`;
+  $('party').hidden = !g.muster.on; $('partyN').textContent = `${g.party.length}/${PARTY_MAX}`; $('party').classList.toggle('full', g.party.length === PARTY_MAX);
+  const w = $('wave'), of = g.level.endless ? '' : ` of ${g.waveTotal}`; w.classList.toggle('rest', g.quiet && !g.enemies.length);
+  if (g.quiet && g.wave + 1 < g.waveTotal && !g.enemies.length) { $('waveN').textContent = g.wave < 0 ? 'Get ready' : `Wave ${g.wave + 2} in ${Math.max(1, Math.ceil(g.waveT))}`; $('waveFill').style.width = `${Math.min(100, (g.waveT / 7) * 100)}%`; }
+  else { const left = g.enemies.length + g.queue.length; hud.max = g.wave !== hud.w ? left : Math.max(hud.max, left); hud.w = g.wave; $('waveN').textContent = `Wave ${g.wave + 1}${of}`; $('waveFill').style.width = `${(left / Math.max(1, hud.max)) * 100}%`; }
+  const skip = g.canSkip(); $('call').hidden = !skip; if (skip) $('callN').textContent = `+${Math.max(1, Math.round(g.waveT * (1 + g.L * 0.25)))}`;
+}
+
+// Badges that follow a spot on the field, or wait at the screen edge pointing to it. `lift` puts an on-screen badge above the spot.
+function pin(el, x, y, z, lift) {
+  view.project(x, y, z, P);
+  el.classList.toggle('edge', !P.on);
+  if (P.on) { el.style.transform = `translate(${P.x}px,${P.y}px) translate(-50%,${lift ? 'calc(-100% - 14px)' : '-50%'})`; return; }
+  if (!el.w) el.w = el.offsetWidth;
+  const a = Math.atan2(-P.ny * view.h, P.nx * view.w), cos = Math.cos(a), sin = Math.sin(a), cx = view.w / 2, cy = view.h / 2, hw = (el.w || 60) / 2;
+  const top = 142, // below the HUD and the call button
+     mx = cx - hw - 16, my = sin < 0 ? cy - top : cy - 44;
+  const k = Math.min(mx / Math.abs(cos || 1e-6), my / Math.abs(sin || 1e-6));
+  el.style.transform = `translate(${cx + cos * k}px,${cy + sin * k}px) translate(-50%,-50%)`;
+  el.style.setProperty('--a', `${a}rad`); el.style.setProperty('--d', `${Math.min(hw / Math.abs(cos || 1e-6), 20 / Math.abs(sin || 1e-6)) + 3}px`);
+}
+function omens() { // what each side is sending now and next
+  const g = game, list = [];
+  for (const s of g.sites) { if (!s.open) continue; const f = g.foesOf(s.road); if (f.now || f.next) list.push([s, f]); }
+  const box = pool($('omens'), 'span', list.length);
+  list.forEach(([s, { now, next }], i) => {
+    const el = box[i], both = now && next && now.join() !== next.join(), main = next || now, key = `${both ? now.join() : ''}>${main.join()}`;
+    if (el.dataset.key !== key) {
+      el.dataset.key = key; el.w = 0; el.style.borderColor = ELEMENTS[main[0]].color;
+      el.innerHTML = (both ? now.map((k) => icon(k, 16)).join('') + '<em>&#8594;</em>' : '') + main.map((k) => icon(k, 26)).join('') + '<u></u>';
+    }
+    pin(el, s.x, g.towers.some((t) => t.slot === s.id) ? 5.6 : 2.2, s.z, true);
+  });
+}
+function threats() { // wallbreakers and the seconds left before the wall blows
+  const g = game, list = g.enemies.filter((e) => e.type === 'breaker' && !e.dead), box = pool($('threats'), 'span', list.length);
+  list.forEach((e, i) => {
+    const el = box[i], secs = e.mark ? Math.ceil(g.breakIn(e)) : '!';
+    if (el.dataset.secs !== String(secs)) { el.dataset.secs = secs; el.w = 0; el.innerHTML = `${BOMB}<b>${secs}</b><u></u>`; el.classList.toggle('hot', secs < 6); }
+    pin(el, e.x, 3, e.z, false);
+  });
+}
+
+// ---------------------------------------------------------------- loop
+let last = 0, lag = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const gap = (now - last) / 1000 || 0.016, real = Math.min(0.1, gap); last = now;
+  if (document.hidden) return;
+  tick(real);
+  // lower the resolution if this device can't keep up
+  if (gap < 0.2) lag = lag * 0.97 + gap * 0.03; if (lag > 0.026 && view.dprCap > 1 && now - (frame.at || 0) > 4000) { frame.at = now; view.dprCap = Math.max(1, view.dprCap - 0.5); view.resize(); }
+}
+function tick(real) {
+  if (mode === 'paused') { view.r.render(view.scene, view.cam); return; }
+  const n = Math.max(1, Math.ceil(real / 0.034)), dt = real / n;
+  for (let i = 0; i < n; i++) { game.step(dt, bot ? bot.input(game, dt) : input.read()); const ev = game.events.splice(0); for (const e of ev) onEvent(e); }
+  if (mode === 'menu' && game.over) demo();
+  view.frame(real, { idle: mode === 'menu' });
+  sound.tick(mode === 'play' && game.enemies.length > 0);
+  if (mode === 'play') {
+    hud(real); lesson();
+    if (game.over) { endT += real; if (endT > 2.1) finish(); }
+    if (cardT > 0) { cardT -= real; if (cardT <= 0) $('card').hidden = true; } else if (cards.length) { const k = cards.shift(); $('cardImg').src = pics[k] || ''; $('cardName').textContent = ENEMIES[k].name; $('cardTip').textContent = ENEMIES[k].tip; $('card').hidden = false; cardT = 4.5; }
+  }
+  if (bannerT > 0) { bannerT -= real; if (bannerT <= 0) $('banner').classList.remove('on'); }
+}
+
+// ---------------------------------------------------------------- buttons
+function clicks(e) {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset; sound.start();
+  if (d.forge || d.perk) {
+    const cost = d.forge ? weaponCost(save.weapons[d.forge] || 1) : perkCost(save.perks[d.perk] || 0);
+    if (save.crowns < cost) return sound.event({ type: 'no' });
+    save.crowns -= cost; if (d.forge) save.weapons[d.forge] = (save.weapons[d.forge] || 1) + 1; else save.perks[d.perk] = (save.perks[d.perk] || 0) + 1;
+    Save.store(save); sound.event({ type: 'buy' }); drawArmory(); return;
+  }
+  sound.event({ type: 'click' });
+  if (d.equip) { save.weapon = d.equip; save.weapons[d.equip] ||= 1; Save.store(save); drawArmory(); }
+  else if (d.opt) { save[d.opt] = !save[d.opt]; Save.store(save); applyOptions(); b.setAttribute('aria-pressed', save[d.opt]); }
+  else if (d.level) play(+d.level);
+  else if (d.go) show(d.go);
+  else if ('manual' in d) openManual();
+  else if (b.id === 'manualBack') closeManual();
+  else if (b.id === 'play') play(Save.cleared(save) >= LEVELS.length ? 99 : nextLevel());
+  else if (b.id === 'pause') pause(true); else if (b.id === 'resume') pause(false);
+  else if (b.id === 'restart' || b.id === 'endAgain') play(game.level.id);
+  else if (b.id === 'quit' || b.id === 'endMenu' || b.id === 'endArmory') { $('hud').hidden = true; $('teach').hidden = true; $('card').hidden = true; clearMarks(); $('banner').classList.remove('on'); demo(); show(b.id === 'endArmory' ? 'armory' : 'menu'); }
+  else if (b.id === 'call') game.skipWait();
+  b.blur();
+}
+
+async function boot() {
+  try {
+    await Promise.race([Promise.all([document.fonts.load('40px "Lilita One"'), document.fonts.load('16px Nunito')]), new Promise((r) => setTimeout(r, 2500))]);
+    pics = makePortraits();
+    view = new View($('field')); input = new Input($('field'), $('stick'), $('knob')); applyOptions();
+    demo(); show('menu');
+  } catch (err) {
+    console.error(err); $('bootText').textContent = 'This browser could not start 3D graphics. Try a newer browser, or turn on hardware acceleration.'; return;
+  }
+  document.addEventListener('click', clicks);
+  addEventListener('pointerdown', () => sound.start(), { capture: true });
+  addEventListener('resize', () => view.resize());
+  addEventListener('keydown', (e) => { sound.start();
+    if (screen === 'manual') { if (['Escape', 'KeyP', 'KeyM'].includes(e.code) && !e.repeat) closeManual(); return; }
+    if (e.code === 'KeyM' && !e.repeat && mode === 'play') return openManual();
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'play') pause(true); else if (mode === 'paused') pause(false); else if (['levels', 'armory', 'options'].includes(screen)) show('menu'); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(true); sound.c?.suspend(); } else sound.c?.resume(); });
+  $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 500);
+  requestAnimationFrame(frame);
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.coinhold = { get game() { return game; }, view, save, play, tick, setBot: (s = 1) => (bot = new Bot(s)), get mode() { return mode; } }; // for testing
+}
+boot();
