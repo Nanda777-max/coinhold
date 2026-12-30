@@ -13,17 +13,30 @@ const I = { // icons on a 64 box
   cannon: (x) => { x.save(); x.translate(30, 32); x.rotate(-0.4); x.fillRect(-22, -10, 46, 18); x.fillRect(22, -13, 9, 24); x.restore(); x.beginPath(); x.arc(22, 46, 12, 0, 7); x.fill(); },
   frost: (x) => { x.lineWidth = 5.5; for (let i = 0; i < 3; i++) { x.save(); x.translate(32, 32); x.rotate((i * Math.PI) / 3); x.beginPath(); x.moveTo(0, -28); x.lineTo(0, 28); for (const s of [1, -1]) { x.moveTo(-8, -24 * s); x.lineTo(0, -15 * s); x.lineTo(8, -24 * s); } x.stroke(); x.restore(); } },
   ballista: (x) => { x.lineWidth = 6; x.beginPath(); x.moveTo(6, 34); x.quadraticCurveTo(32, 6, 58, 34); x.stroke(); x.fillRect(29, 14, 6, 46); x.beginPath(); x.moveTo(32, 0); x.lineTo(42, 16); x.lineTo(22, 16); x.fill(); },
+  stall: (x) => { x.fillRect(6, 34, 52, 8); x.fillRect(10, 42, 6, 18); x.fillRect(48, 42, 6, 18); for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(6 + i * 13, 8); x.lineTo(19 + i * 13, 8); x.lineTo(19 + i * 13, 20); x.arc(12.5 + i * 13, 20, 6.5, 0, Math.PI); x.fill(); } },
+  saw: (x) => { x.beginPath(); for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832, r = i % 2 ? 21 : 29; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.closePath(); x.moveTo(39, 32); x.arc(32, 32, 7, 0, 6.2832, true); x.fill('evenodd'); },
+  bridge: (x) => { x.lineWidth = 6; x.beginPath(); x.moveTo(3, 44); x.quadraticCurveTo(32, 14, 61, 44); x.stroke(); x.lineWidth = 5; for (const [a, y] of [[14, 34], [26, 29], [38, 29], [50, 34]]) { x.beginPath(); x.moveTo(a, y - 16); x.lineTo(a, y); x.stroke(); } x.beginPath(); x.moveTo(6, 27); x.quadraticCurveTo(32, 0, 58, 27); x.stroke(); x.fillRect(4, 52, 56, 5); },
+  axe: (x) => { x.save(); x.translate(32, 32); x.rotate(0.6); x.fillRect(-3.5, -26, 7, 56); x.beginPath(); x.moveTo(3, -24); x.quadraticCurveTo(24, -30, 28, -8); x.quadraticCurveTo(14, -12, 3, -6); x.fill(); x.restore(); },
   storm: (x) => { x.beginPath(); x.moveTo(38, 2); x.lineTo(12, 36); x.lineTo(28, 36); x.lineTo(22, 62); x.lineTo(52, 24); x.lineTo(35, 24); x.fill(); },
 };
 for (const [el, d] of Object.entries(ICONS)) I[el] = (x) => x.fill(new Path2D(d), 'evenodd');
 export function drawIcon(ctx, name, x, y, size, color) { ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 64, size / 64); ctx.fillStyle = ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; (I[name] || I.tower)(ctx); ctx.restore(); }
+
+// the thing a tile asks for when it is not coins
+export function drawGood(x, good, at, y, s) {
+  x.save(); x.translate(at, y); x.scale(s / 40, s / 40);
+  if (good === 'wood') { x.rotate(-0.35); x.fillStyle = '#7a4426'; x.fillRect(-20, -9, 36, 20); x.fillStyle = '#b87344'; x.fillRect(-20, -11, 36, 18); for (const [r, c] of [[10, '#7a4426'], [8.5, '#f0cf9c'], [4, '#c98f5a']]) { x.fillStyle = c; x.beginPath(); x.ellipse(16, -1, r * 0.7, r, 0, 0, 7); x.fill(); } }
+  else if (good === 'planks') { x.rotate(-0.35); for (const [dy, c] of [[4, '#a86f35'], [-7, '#c98b48']]) { x.fillStyle = c; x.fillRect(-21, dy, 42, 10); x.fillStyle = dy > 0 ? '#e9b873' : '#ffe0a6'; x.fillRect(-21, dy - 1, 42, 7); x.fillStyle = '#a86f35'; for (const px of [-15, 13]) x.fillRect(px, dy + 1, 3, 3); } }
+  else { x.rotate(0.5); x.fillStyle = '#fff'; x.fillRect(-22, -4, 18, 8); x.beginPath(); x.arc(-22, -4, 5, 0, 7); x.arc(-22, 4, 5, 0, 7); x.fill(); x.fillStyle = '#8d2a22'; x.beginPath(); x.ellipse(6, 1, 17, 14, 0, 0, 7); x.fill(); x.fillStyle = '#e0584a'; x.beginPath(); x.ellipse(6, -1, 16, 12, 0, 0, 7); x.fill(); x.fillStyle = '#ffb9ab'; x.beginPath(); x.ellipse(11, -5, 6, 3.5, 0.4, 0, 7); x.fill(); }
+  x.restore();
+}
 
 export function drawPad(c, p) {
   const x = c.getContext('2d'), S = 256, m = 26, w = S - m * 2, f = p.paid / p.cost;
   x.clearRect(0, 0, S, S);
   const el = ELEMENTS[p.el]; // element tiles wear their own colours
   x.fillStyle = el ? el.dark : 'rgba(16,58,50,.93)'; x.fillRect(m, m, w, w);
-  if (f > 0) { x.fillStyle = el ? 'rgba(255,255,255,.34)' : '#2563f0'; x.fillRect(m, m + w * (1 - f), w, w * f); }
+  if (f > 0) { x.fillStyle = el ? 'rgba(255,255,255,.34)' : p.good ? '#a5673f' : '#2563f0'; x.fillRect(m, m + w * (1 - f), w, w * f); }
   x.strokeStyle = el ? el.color : '#fff'; x.lineWidth = 11; const k = 48, a = m - 8, b = S - m + 8;
   x.beginPath(); for (const [px, py, sx, sy] of [[a, a, 1, 1], [b, a, -1, 1], [a, b, 1, -1], [b, b, -1, -1]]) { x.moveTo(px + sx * k, py); x.lineTo(px, py); x.lineTo(px, py + sy * k); } x.stroke();
   // the tile itself is turned 45 degrees on the ground, so turn the text most of the way back (all the way where there is a line to read)
@@ -38,6 +51,7 @@ export function drawPad(c, p) {
   } else drawIcon(x, p.icon, 0, -42, 58, '#dff3ea');
   x.font = `${left.length > 2 ? 74 : 88}px "Lilita One", sans-serif`;
   const tw = x.measureText(left).width, cx = -20; x.lineWidth = 10; x.strokeStyle = 'rgba(8,30,28,.85)'; x.lineJoin = 'round'; x.strokeText(left, cx, 36); x.fillStyle = '#fff'; x.fillText(left, cx, 36);
-  const ox = cx + tw / 2 + 24; x.fillStyle = '#b8660c'; x.beginPath(); x.arc(ox, 38, 21, 0, 7); x.fill(); x.fillStyle = '#ffb62e'; x.beginPath(); x.arc(ox, 35, 20, 0, 7); x.fill(); x.fillStyle = '#e88f12'; x.fillRect(ox - 4, 24, 8, 22);
+  const ox = cx + tw / 2 + 24; if (p.good) { drawGood(x, p.good, ox + 6, 36, 56); x.restore(); return; }
+  x.fillStyle = '#b8660c'; x.beginPath(); x.arc(ox, 38, 21, 0, 7); x.fill(); x.fillStyle = '#ffb62e'; x.beginPath(); x.arc(ox, 35, 20, 0, 7); x.fill(); x.fillStyle = '#e88f12'; x.fillRect(ox - 4, 24, 8, 22);
   x.restore();
 }

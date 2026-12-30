@@ -18,6 +18,18 @@ Then open http://localhost:5230. There is nothing to install and no build step.
 - **Manual:** the book button or M shows what hurts and what feeds each element.
 - **Wallbreakers:** on some levels a bomber heads for a marked wall. Only the hero's own shots can hurt them. If the bomb goes off, raiders walk in through the hole and nearby towers are knocked out for a while.
 - **Pause:** Esc or P.
+- **Music:** the note button or N turns it off and on. The choice is remembered.
+
+### Chapter 2: The Works
+
+Meant to open after level 6 (`WORKS_UNLOCK` in `src/works/data.js`, set to 0 while it is being tested). Two missions so far: First Market, and Broken Bridge, where you saw planks, mend a bridge and chase thieves. Mission 2 starts with the town you built in mission 1.
+
+- **Chop:** stand next to a tree. It works during a raid too, as long as no enemy is near. You carry up to 12 goods besides your coins.
+- **Sell:** put wood or meat on a stall and stand behind it. A hired seller serves for you.
+- **Pay in wood:** tiles that show a log take wood instead of coins.
+- **Raids:** the clock shows when the next one comes. Beaten beasts drop meat.
+- **Bell:** after the first raid, ring it to start the next one early for extra coins.
+- **Win:** sell 60 goods, then beat the last raid.
 
 ### Which magic beats what
 
@@ -40,6 +52,7 @@ Frost Towers count as water and Storm Spires as storm. Arrows, swords and cannon
 - Archer towers that branch into cannon, frost, ballista and storm towers.
 - A recruit camp with three ranks of archers, who follow the hero or crew the archer posts.
 - Swordsmen, archers and cavalry, each with upgrades.
+- A second chapter about running a town: woodcutting, stalls, customers, hired sellers, a wood yard and raids by wolves, boars and a bear.
 - Six hero weapons and seven permanent kingdom upgrades, bought with crowns.
 
 Progress is saved in the browser's local storage.
@@ -54,11 +67,13 @@ Progress is saved in the browser's local storage.
 | `src/layout.js` | Turns a map into the roads, gates and pads of one level |
 | `src/sim.js` | The game itself. No drawing, so it also runs in Node |
 | `src/bot.js` | A simple player for the title screen and balance runs |
+| `src/works/` | Chapter 2: its town, missions, prices, rules and test player |
 | `src/render/` | Three.js models, pads and camera |
 | `src/main.js` | Screens, HUD and the play loop |
 
     npm test                          # rules tests
     npm run balance -- 0.8 3 1 18     # bot skill, seeds, first level, last level
     sh test/bal.sh 0.8 3              # the same for every level at once
+    node test/works-balance.mjs 12 1 3   # chapter 2: seeds, mission, bow level
 
 Three.js is MIT licensed. Lilita One and Nunito use the SIL Open Font License. Licence texts sit beside the files.

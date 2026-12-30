@@ -1,0 +1,116 @@
+// Chapter 2, The Works: one town, its goods, its missions and every number behind them.
+
+// sell = coins a customer pays for one
+export const GOODS = {
+  wood: { name: 'Wood', sell: 3 },
+  meat: { name: 'Meat', sell: 4 },
+  planks: { name: 'Planks', sell: 7 },
+};
+
+export const WORKS = {
+  carry: 12,          // goods the hero can hold, besides coins
+  chop: 0.4,          // seconds for one piece of wood
+  safe: 2,            // chopping stops when an enemy is this much further away than the hero can shoot
+  tree: 5,            // pieces in one tree
+  regrow: 24,         // seconds until a felled tree stands again
+  move: 0.07,         // seconds to pick up or put down one piece
+  first: 90, calm: 75, horn: 10, last: 16, // seconds: before the first raid, between raids, warning, and before the last raid once the goal is met
+  stop: 6,            // raids stop growing after this many
+  every: 5.5,         // seconds between two customers at one counter
+  queue: 5,
+  want: [3, 6],
+  wait: 55,           // seconds before a customer gives up
+  serve: 0.35,
+  stock: 24,          // room on a counter
+  yard: 36,           // room on the wood yard's pile
+  worker: { spd: 4.4, load: 4, chop: 0.8 },
+  saw: { wood: 2, every: 0.7, room: 24 }, // wood in one plank, seconds one person needs for it, room on each of the two piles
+};
+
+// The town. Hall at 0,0, +x is screen right, +z is towards the viewer. The same fields as in maps.js, plus lanes, forest and market.
+export const TOWN = {
+  roads: [[[-3, -46], [-1.5, -35], [-1, -25], [1, -16], [0, -9], [0, -2.4]], [[50, 2], [43, 1.6], [37, 1], [28, -1], [21, 0], [10, 0], [2.4, 0]]],
+  lanes: [[[4, 50], [2.6, 38], [2, 28], [-1, 20], [-0.8, 15], [0, 9], [0, 2.4]]],
+  rings: { front: [[[-2.9, 17], [-17, 17], [-17, -9.5], [11, -9.5], [11, 17], [1.3, 17]]] },
+  slots: {
+    T1: { x: 3.7, z: -9.5, up: [3.9, -12.2], fan: [1, 0], road: 0 },
+    T2: { x: -3.7, z: -9.5, up: [-3.7, -12.2], fan: [-1, 0], road: 0 },
+    T3: { x: 7.9, z: -9.5, up: [7.9, -12.2], fan: [1, 0], road: 0 },
+    T4: { x: -7.9, z: -9.5, up: [-7.9, -12.2], fan: [-1, 0], road: 0 },
+    E1: { x: 11, z: 3.8, up: [8.4, 3], fan: [0, 1], road: 1 },
+    E2: { x: 11, z: -3.8, up: [8.4, -3], fan: [0, -1], road: 1 },
+  },
+  spots: { pile: [-3, 4.4], recruit: [-6, 0.8], tent: [-8.4, -0.4], walls: [3.7, -5.6], yard: [-11, -6.4], heap: [-14.2, -5.4], axe: [-6.6, -5.4], bell: [-4.2, -3], saw: [7.4, -5.9], sawIn: [4.9, -2.9], sawOut: [8.2, -2.9], sawyer: [6.6, -3.7], saw2: [6.6, 2.9], bridge: [8.9, 0] },
+  dens: [[-32, 5], [-7, 36], [9, 36]], // where a thief disappears with its loot
+  counters: { wood: [-10.2, 9], meat: [-5, 9], planks: [4.4, 9] },
+  forest: { x: [-22.5, -5.6], z: [-21, -13.6], n: 28 },
+  homes: [[8.3, 7.2], [6.9, 13], [-22, -3], [-22.5, 4], [-21, 11]],
+  cliffs: [[-34, -8, 6], [25, -28, 6], [-30, 24, 6], [34, 14, 5]],
+  water: { w: 1.75, pts: [[24, -54], [19, -36], [16.6, -25], [14.3, -12], [14.9, 0], [14.3, 13], [17, 28], [19, 50]] },
+  paths: [[[-14, -3.6], [-13.4, 1.6], [-11.8, 5], [-10.2, 7]], [[-5, 7], [-3.4, 4.4], [-1.6, 3.4]]],
+};
+
+const summer = { name: 'Summer', grass: '#7fae4e', blotch: '#8fbd59', road: '#ecd6ae', roadEdge: '#d2b486', rockTop: '#cbb9a8', rock: '#9a8676', tree: '#3f8a45', treeTop: '#5aa94e', trunk: '#6b4636', sun: '#fff0c4', sky: '#d6ecff', fog: '#7fae4e', water: '#35a5d8', foam: '#d3f1fb' };
+
+const town = { town: TOWN, power: 5, view: 41, roads: [0], roadFrom: [0], waves: Infinity, pool: {}, build: {} };
+
+// Tiles: good = paid in goods instead of coins. still = only taken when the hero stands still on it.
+const MARKET = [
+  ['WC', 'wood counter', { good: 'wood', cost: 6 }, { t: 'counter', good: 'wood' }, [], 1, 'Wood stall', 'stall'],
+  ['T1', 'T1', { cost: 10 }, { t: 'tower', slot: 'T1' }, 'WC', 2, 'Archer Post', 'tower'],
+  ['T2', 'T2', { cost: 15 }, { t: 'tower', slot: 'T2' }, 'T1', 3, 'Archer Post', 'tower'],
+  ['W1', 'walls', { good: 'wood', cost: 12 }, { t: 'walls', tier: 1 }, 'T1', 4, 'Palisade', 'wall'],
+  ['RC', 'recruit', { cost: 20 }, { t: 'recruit', tier: 1 }, 'T2', 5, 'People camp', 'recruit'],
+  ['YARD', 'yard', { good: 'wood', cost: 10 }, { t: 'yard' }, 'RC', 6, 'Wood yard', 'axe'],
+  ['WS', 'wood seller', { cost: 30, still: true }, { t: 'seller', good: 'wood' }, 'YARD', 7, 'Hire a seller', 'recruit'],
+  ['MC', 'meat counter', { good: 'wood', cost: 10 }, { t: 'counter', good: 'meat' }, ['WC', 'raid'], 3.5, 'Meat stall', 'stall'],
+  ['Y2', 'axe', { cost: 30 }, { t: 'axe' }, 'YARD', 8, 'Second woodcutter', 'axe'],
+  ['MS', 'meat seller', { cost: 40, still: true }, { t: 'seller', good: 'meat' }, ['MC', 'WS'], 9, 'Hire a seller', 'recruit'],
+  ['T3', 'T3', { cost: 45 }, { t: 'tower', slot: 'T3' }, ['T2', 'YARD'], 10, 'Archer Post', 'tower'],
+  ['T4', 'T4', { cost: 45 }, { t: 'tower', slot: 'T4' }, 'T3', 11, 'Archer Post', 'tower'],
+  ['W2', 'walls', { good: 'wood', cost: 36 }, { t: 'walls', tier: 2 }, ['W1', 'Y2'], 12, 'Heavy Palisade', 'wall'],
+  ['T1u', 'T1 up', { cost: 60 }, { t: 'towerUp', slot: 'T1', kind: 'archer2' }, 'T3', 13, 'Archer Tower', 'tower'],
+  ['T2u', 'T2 up', { cost: 60 }, { t: 'towerUp', slot: 'T2', kind: 'archer2' }, 'T1u', 14, 'Archer Tower', 'tower'],
+];
+
+export const MISSIONS = [
+  {
+    ...town, id: 101, n: 1, name: 'First Market', season: 'Spring', biome: 'meadow',
+    news: 'Chop wood, open a stall, sell 60 goods.', text: 'Sell 60 goods to the first customers.',
+    goal: { sell: 60 }, last: 30, worth: 8, // crowns are paid as on this level of chapter 1
+    pads: MARKET, won: 'Market open', met: '60 goods sold',
+    star: 'folk', // the third star, next to winning and a healthy hall
+    // what raid number k brings (k starts at 0), and what the last one adds
+    raid: (k) => ({ wolf: 7 + 3 * k, boar: 1 + Math.floor(k * 1.5) }),
+    final: { grow: 0.85, bosses: ['bear'] },
+  },
+  {
+    ...town, id: 102, n: 2, name: 'Broken Bridge', season: 'Summer', biome: 'meadow', look: summer, power: 6,
+    news: 'Saw planks and bring 40 to the bridge.', text: 'Saw planks and mend the bridge.',
+    goal: { planks: 40 }, worth: 10, roads: [0, 1], roadFrom: [0, 0], last: 22,
+    // the town of somebody who never played mission 1 here. Everybody else keeps their own.
+    start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4'], coins: 40 },
+    pads: [
+      ...MARKET,
+      ['SM', 'saw', { good: 'wood', cost: 12 }, { t: 'saw' }, 'WC', 1.5, 'Sawmill', 'saw'],
+      ['BR', 'bridge', { good: 'planks', cost: 40 }, { t: 'bridge' }, 'SM', 6, 'Mend the bridge', 'bridge'],
+      ['PC', 'planks counter', { good: 'wood', cost: 10 }, { t: 'counter', good: 'planks' }, 'SM', 4.5, 'Plank stall', 'stall'],
+      ['E1', 'E1', { cost: 40 }, { t: 'tower', slot: 'E1' }, 'SM', 5, 'Archer Post', 'tower'],
+      ['E2', 'E2', { cost: 40 }, { t: 'tower', slot: 'E2' }, 'E1', 5.5, 'Archer Post', 'tower'],
+      ['S2', 'saw2', { cost: 35 }, { t: 'saw2' }, 'E1', 5.2, 'Second sawyer', 'saw'],
+      ['PS', 'planks seller', { cost: 50, still: true }, { t: 'seller', good: 'planks' }, ['PC', 'E2'], 9.5, 'Hire a seller', 'recruit'],
+      ['T3u', 'T3 up', { good: 'planks', cost: 12 }, { t: 'towerUp', slot: 'T3', kind: 'archer2' }, ['T3', 'BR'], 15, 'Archer Tower', 'tower'],
+      ['T4u', 'T4 up', { good: 'planks', cost: 12 }, { t: 'towerUp', slot: 'T4', kind: 'archer2' }, ['T4', 'T3u'], 16, 'Archer Tower', 'tower'],
+    ],
+    won: 'The bridge stands', met: 'The bridge stands',
+    star: 'rats',
+    raid: (k) => ({ wolf: 10 + 2 * k, boar: 1 + Math.floor(k * 1.5), packrat: 1 + Math.floor((k + 1) / 2) }),
+    final: { grow: 1.2, bosses: ['bear', 'bear'] }, // one on each road
+  },
+];
+// shown on the chapter page until they are built
+export const LATER = [
+  { n: 3, name: 'Iron Line', season: 'Autumn', text: 'Lay rails and load the train with iron.' },
+  { n: 4, name: 'Iron Giant', season: 'Winter', text: 'Forge a cannon that can stop a giant.' },
+];
+export const WORKS_UNLOCK = 0; // clear this level of chapter 1 to open chapter 2. 0 = open to everyone while it is being tested, meant to be 6

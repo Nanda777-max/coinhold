@@ -1,4 +1,5 @@
 // Turns a level description into geometry: roads, wall rings, gates and building spots.
+// lanes are roads no enemy uses (chapter 2: the way customers come).
 import { MAPS } from './maps.js';
 
 const PIVOT = 3; // on maps that swing, control points further out than this turn with the level's bend
@@ -76,7 +77,7 @@ function cross(a, b, c, d) {
 export const GATE_W = 3.9;
 
 export function buildLayout(level) {
-  const map = MAPS[level.map || 'cross'], m = level.mirror || 1, turn = level.turn || 0;
+  const map = level.town || MAPS[level.map || 'cross'], m = level.mirror || 1, turn = level.turn || 0;
   const fx = ([x, z]) => { x *= m; for (let i = 0; i < turn; i++) [x, z] = [-z || 0, x]; return [x, z]; }; // flip, then quarter turns
   const line = (l) => l.map(fx);
   const roads = level.roads.map((r, idx) => {
@@ -159,5 +160,5 @@ export function buildLayout(level) {
   const cliffs = map.cliffs.map(([cx, cz, r]) => { const [x, z] = fx([cx, cz]); return { x, z, r }; });
   const ridges = (map.ridges || []).map((q) => ({ r: q.r, pts: line(q.pts) }));
   const water = map.water ? { w: map.water.w, road: new Road(-1, line(map.water.pts)) } : null;
-  return { fx, roads, gates, walls, slots, sites, spots, cliffs, ridges, water, homes: (map.homes || []).map(fx), paths: (map.paths || []).map((p, i) => new Road(-2 - i, line(p))), hall: { x: 0, z: 0, r: 2.3 } };
+  return { fx, roads, gates, walls, slots, sites, spots, cliffs, ridges, water, homes: (map.homes || []).map(fx), lanes: (map.lanes || []).map((p, i) => new Road(-50 - i, line(p))), paths: (map.paths || []).map((p, i) => new Road(-2 - i, line(p))), hall: { x: 0, z: 0, r: 2.3 } };
 }

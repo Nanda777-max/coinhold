@@ -1,7 +1,7 @@
 // Progress lives in this browser only. Everything still works if storage is blocked.
 import { WEAPONS, PERKS } from './data.js';
 const KEY = 'coinhold.v1';
-const fresh = () => ({ stars: {}, crowns: 0, weapon: 'bow', weapons: { bow: 1 }, perks: {}, seen: [], best: 0, sound: true, music: true, guide: true, calm: false, band: false, magic: false, crew: false, swap: false });
+const fresh = () => ({ stars: {}, crowns: 0, weapon: 'bow', weapons: { bow: 1 }, perks: {}, seen: [], best: 0, sound: true, music: true, guide: true, calm: false, band: false, magic: false, crew: false, swap: false, works: { stars: {}, towns: {} } }); // towns[n]: the town mission n starts from
 export function load() {
   const base = fresh();
   try {
@@ -10,6 +10,7 @@ export function load() {
     out.weapons = Object.fromEntries(Object.entries(out.weapons || {}).filter(([k]) => WEAPONS[k])); out.weapons.bow ||= 1;
     out.perks = Object.fromEntries(Object.entries(out.perks || {}).filter(([k]) => PERKS[k]));
     if (!out.weapons[out.weapon]) out.weapon = 'bow';
+    out.works = { ...base.works, ...out.works }; const old = out.works.town; delete out.works.town; if (old) out.works.towns[old.from + 1] ??= old;
     return out;
   } catch { return base; }
 }

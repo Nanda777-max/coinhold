@@ -6,6 +6,7 @@ import { drawPad } from './pads.js';
 import { BIOMES } from '../data.js';
 import { ELEMENTS } from '../elements.js';
 import { GATE_W, lineDist } from '../layout.js';
+import { TownView } from './town.js';
 
 const PITCH = (53 * Math.PI) / 180, FOV = 32;
 const mat = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), vec = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
@@ -142,14 +143,14 @@ export class View {
   load(game) {
     this.unload();
     this.g = game;
-    const biome = game.level.biome, B = this.B = BIOMES[biome], scene = this.scene = new THREE.Scene();
+    const biome = game.level.biome, B = this.B = game.level.look || BIOMES[biome], scene = this.scene = new THREE.Scene();
     scene.background = new THREE.Color(B.fog); scene.fog = new THREE.Fog(B.fog, 60, 130);
     scene.add(new THREE.HemisphereLight('#ffffff', '#c9b4bd', 2.05));
     const sun = this.sun = new THREE.DirectionalLight(B.sun, 1.75); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -44; sc.right = sc.top = 44; sc.near = 10; sc.far = 130; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0004;
     scene.add(sun, sun.target); this.sunAt = null;
 
-    this.flow = null;
+    this.flow = null; this.town = game.isTown ? new TownView(this, Bits) : null;
     this.makeGround(biome); this.makeDecor(biome);
     this.batches = {};
     const cap = { grunt: 170, sword: 90, knight: 60, bow: 90, archer: 60, cav: 30, runner: 90, miner: 16, tower: 60, cinder: 80, drip: 80, sprig: 80, wisp: 80, ooze: 80, blob: 120 };
@@ -182,6 +183,7 @@ export class View {
     this.campM = this.campSpot = null;
     this.buildWalls(true);
     for (const p of game.pads) if (p.on) this.addPad(p);
+    this.town?.load();
     this.look.set(game.hero.x, 0, game.hero.z);
     this.weather = biome === 'snow' ? 70 : biome === 'autumn' || biome === 'ember' ? 26 : 0;
     const wr = seeded(3); this.flakes = Array.from({ length: this.weather }, () => [wr() * 60, wr() * 16, wr() * 50, wr() * 6]);
@@ -224,7 +226,7 @@ export class View {
     const W = G.layout.water;
     if (W) { ribbon(W.road, W.w + 0.75, 0.008, B.roadEdge, 51); ribbon(W.road, W.w + 0.2, 0.012, B.foam, 52, 0.25); ribbon(W.road, W.w - 0.12, 0.016, B.water, 53, 0.12); }
     G.layout.paths.forEach((p, i) => { ribbon(p, 0.85, 0.014, B.roadEdge, 61 + i); for (const [x, z] of [p.pts[0], p.pts[p.pts.length - 1]]) blob(x, z, 0.95, 0.015, B.roadEdge, 71 + i); });
-    G.roads.forEach((road, i) => { ribbon(road, 1.92, 0.02, B.roadEdge, 31 + i); ribbon(road, 1.72, 0.045, B.road, 31 + i); });
+    [...G.roads, ...G.layout.lanes].forEach((road, i) => { ribbon(road, 1.92, 0.02, B.roadEdge, 31 + i); ribbon(road, 1.72, 0.045, B.road, 31 + i); });
     blob(0, 0, 4.15, 0.021, B.roadEdge, 5); blob(0, 0, 3.95, 0.046, B.road, 5);
   }
 
@@ -236,17 +238,18 @@ export class View {
     if (lay.water) { // planks and rails wherever a road crosses the river
       const q = new Geo(33), W = lay.water;
       for (const road of g.roads) { let from = null; for (let s = 0; s <= road.len; s += 0.25) { const p = road.at(s, {}), wet = W.road.nearest(p.x, p.z).d < W.w + 0.7; if (wet && from === null) from = s; else if (!wet && from !== null) { bridge(q, road, from, s); from = null; } } }
-      if (q.pos.length) this.mesh(q, 0, 0).name = 'bridges';
+      if (q.pos.length && !g.bridge) this.mesh(q, 0, 0).name = 'bridges'; // in chapter 2 the bridge is built plank by plank, see town.js
       const fr = seeded(8); this.flow = Array.from({ length: 70 }, () => [fr() * W.road.len, (fr() * 2 - 1) * (W.w - 0.6), 0.7 + fr() * 0.8]);
     }
     this.homes = g.homes.map((h, i) => { const q = new Geo(i + 80); homePlot(q); return this.mesh(q, h.x, h.z); });
     const free = (x, z, pad) => {
+      if (this.town && !this.town.free(x, z)) return false;
       if (lay.water && lay.water.road.nearest(x, z).d < lay.water.w + 1 + pad) return false;
       if (lay.ridges.some((q) => lineDist(x, z, q.pts) < q.r + 0.8 + pad)) return false;
       if (g.homes.some((h) => Math.hypot(h.x - x, h.z - z) < 2.4 + pad) || lay.paths.some((q) => q.nearest(x, z).d < 1.2 + pad)) return false;
       if (lay.cliffs.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1)) return false;
       if (Math.hypot(x, z) < 6) return false;
-      if (g.roads.some((q) => q.nearest(x, z).d < 2.4 + pad)) return false;
+      if ([...g.roads, ...lay.lanes].some((q) => q.nearest(x, z).d < 2.4 + pad)) return false;
       if (g.pads.some((p) => Math.hypot(p.x - x, p.z - z) < 2.6 + pad)) return false;
       if (g.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 5 + pad)) return false;
       if (Math.hypot(lay.spots.pile[0] - x, lay.spots.pile[1] - z) < 3) return false;
@@ -330,7 +333,7 @@ export class View {
   heroBack() { const h = this.g.hero, n = Math.min(150, h.coins); return [h.x, 0.6 + h.hop + n * 0.1, h.z]; }
 
   event(e) {
-    const g = this.g, h = g.hero;
+    const g = this.g, h = g.hero; this.town?.event(e);
     switch (e.type) {
       case 'pad': this.addPad(e.pad); if (e.pad.act.t === 'tower') this.buildWalls(); break;
       case 'home': { const i = g.homes.indexOf(e.home), old = this.homes[i], q = new Geo(i + 90); BUILD.home(q, i); this.scene.remove(old); old.geometry.dispose(); const m = this.homes[i] = this.mesh(q, e.home.x, e.home.z); m.rotation.y = [0.3, -0.4, 0.1, -0.2][i % 4]; this.pops.push({ o: m, t: 0 }); this.puff(e.home.x, e.home.z, 10, 1.3); break; }
@@ -341,7 +344,7 @@ export class View {
       case 'breach': this.buildWalls(); this.debris(e.x, 0.9, e.z, g.wallTier === 3 ? COL.rock : COL.wood, 34, 8, 0.42); this.puff(e.x, e.z, 16, 2); this.shake = Math.max(this.shake, 0.7); break;
       case 'breachFix': this.buildWalls(); this.puff(e.x, e.z, 10, 1.5); this.beam(e.x, e.z, 1.6); break;
       case 'breakerDown': this.spark(e.x, 0.12, e.z, COL.gold, 1, 7, 0.6, 'ring'); this.shake = Math.max(this.shake, 0.25); break;
-      case 'pay': for (let i = 0; i < Math.min(4, e.n); i++) this.coinFly(this.heroBack(), [e.pad.x + (Math.random() - 0.5), 0.2, e.pad.z + (Math.random() - 0.5)], 0.28, i * 0.03, 1.2); break;
+      case 'pay': if (!e.pad.good) for (let i = 0; i < Math.min(4, e.n); i++) this.coinFly(this.heroBack(), [e.pad.x + (Math.random() - 0.5), 0.2, e.pad.z + (Math.random() - 0.5)], 0.28, i * 0.03, 1.2); break;
       case 'coin': this.coinFly([e.x, 0.3, e.z], null, 0.26); break;
       case 'collect': for (let i = 0; i < Math.min(5, e.v); i++) this.coinFly([e.x + (Math.random() - 0.5), 0.4 + g.pile.n * 0.03, e.z + (Math.random() - 0.5)], null, 0.3, i * 0.03); break;
       case 'mine': this.minePulse.set(e.mine.n, 1); this.coinFly([e.mine.x, e.mine.mega ? 1.6 : 1, e.mine.z], [g.pile.x, 0.3 + (Math.min(200, g.pile.n) / 4) * 0.1, g.pile.z], 0.5, 0, 2.4); break;
@@ -409,7 +412,7 @@ export class View {
     if (!this.scene) return;
     const g = this.g, h = g.hero, t = (this.t += dt);
     // camera pulls back as the base grows, like the ad does
-    const stage = g.rings.expand ? 41 : g.rings.bailey ? 38 : 33, half = Math.tan((FOV * Math.PI) / 360);
+    const stage = g.level.view || g.rings.expand ? 41 : g.rings.bailey ? 38 : 33, half = Math.tan((FOV * Math.PI) / 360);
     let want = stage; const wide = this.cam.aspect; want = Math.max(want, (wide < 1 ? 21 : 28) / (2 * half * wide));
     if (idle) want *= 1.06;
     this.dist += (want - this.dist) * Math.min(1, dt * 1.6);
@@ -421,7 +424,7 @@ export class View {
     const qx = Math.round(this.look.x / 4) * 4, qz = Math.round(this.look.z / 4) * 4, key = qx * 1000 + qz;
     if (this.sunAt !== key) { this.sunAt = key; this.sun.target.position.set(qx, 0, qz - 3); this.sun.position.set(qx - 27, 60, qz - 12); this.sun.target.updateMatrixWorld(); }
 
-    this.drawUnits(dt, t); this.drawCoins(dt, t); this.drawShots(dt); this.drawFx(dt, t); this.drawBars(); this.drawGuide(t); this.drawRiver(dt); this.animate(dt, t);
+    this.drawUnits(dt, t); this.drawCoins(dt, t); this.drawShots(dt); this.drawFx(dt, t); this.drawBars(); this.drawGuide(t); this.drawRiver(dt); this.town?.frame(dt, t); this.animate(dt, t);
     for (const b of Object.values(this.batches)) b.flush();
     for (const b of [this.coinB, this.glowB, this.starB, this.ringB, this.barB, this.upB, this.hitB, this.streakB, this.lumpB, this.arrowB, this.markB, this.aimB, this.flowB]) b.flush();
     this.r.render(this.scene, this.cam);
@@ -429,12 +432,12 @@ export class View {
 
   drawUnits(dt, t) {
     const g = this.g, h = g.hero;
-    if (h.down <= 0) this.heroB.push(h.x, h.hop + (h.moving ? Math.abs(Math.sin(t * 11)) * 0.09 : 0), h.z, h.face, 1.12, t * 11, h.moving ? 1 : 0, h.atk, h.flash || 0);
+    if (h.down <= 0) (h.tree ? this.need('hero_axe') : this.heroB).push(h.x, h.hop + (h.moving ? Math.abs(Math.sin(t * 11)) * 0.09 : 0), h.z, h.face, 1.12, t * 11, h.moving ? 1 : 0, h.atk, h.flash || 0);
     for (const e of g.enemies) {
       const fly = e.d.fly, bob = e.moving ? Math.abs(Math.sin(e.walk)) * 0.07 : 0, tint = e.flash > 0.02 ? e.flash : e.slowT > 0 ? 0.22 : 0;
       const fat = 1.06 * (1 + 0.42 * Math.max(0, Math.min(1, e.hp / e.maxHp - 1))); e.fat = (e.fat || 1.06) + (fat - (e.fat || 1.06)) * Math.min(1, dt * 8); // fed monsters swell
       if (e.el) { const c = elCol(e.el), k = e.d.r * (e.d.boss ? 3.6 : 3) * (e.fat / 1.06), a = (0.22 + Math.sin(t * 6 + e.id) * 0.05) * (e.d.boss ? 0.45 : 1); this.glowB.put(e.x, e.d.r * 1.3, e.z, camQ, k, k, 1, c[0] * a, c[1] * a, c[2] * a); if (Math.random() < 0.05) this.spark(e.x + (Math.random() - 0.5) * e.d.r, e.d.r * 1.6 + Math.random() * 0.5, e.z, c, 0.35, 0.05, 0.4); }
-      this.need(e.d.shift ? `${e.type}_${e.el}` : e.type).push(e.x, fly ? 2.1 + Math.sin(t * 2.4 + e.id) * 0.18 : bob, e.z, e.face, e.fat, fly ? t * 9 + e.id : e.walk, e.moving ? 1 : 0, e.atk, tint, 0, e.moving && !fly ? Math.sin(e.walk) * 0.05 : 0);
+      this.need(e.d.shift ? `${e.type}_${e.el}` : e.type).push(e.x, fly ? 2.1 + Math.sin(t * 2.4 + e.id) * 0.18 : bob + (e.hop || 0), e.z, e.face, e.fat, fly ? t * 9 + e.id : e.walk, e.moving ? 1 : 0, e.atk, tint, 0, e.moving && !fly ? Math.sin(e.walk) * 0.05 : 0);
       if (e.type === 'shield' && e.shield > 0) this.need('tower').push(e.x, bob, e.z, e.face, 1.06, 0, 0, 0, tint);
       if (e.burnT > 0 && Math.random() < 0.25) this.spark(e.x + (Math.random() - 0.5) * 0.5, 0.9 + Math.random() * 0.6, e.z, COL.fire, 0.5, 0.1, 0.3);
       if (e.d.boss && e.d.shield && e.shield > 0) this.spark(e.x, 1.7, e.z, COL.ice, 4.2, 4.2, 0.03);
@@ -570,7 +573,7 @@ export class View {
     const g = this.g, ok = (f) => (f > 0.55 ? [0.09, 0.62, 0.1] : f > 0.28 ? [0.9, 0.5, 0.04] : [0.8, 0.03, 0.04]);
     for (const q of g.gates) if (q.live && !q.broken && (q.hp < q.maxHp - 0.5 || q.hit < 3)) { const f = q.hp / q.maxHp; this.bar(q.x, 2.9, q.z, 3.1, f, ok(f), 0.28); }
     for (const e of g.enemies) {
-      if (e.d.boss) { const y = e.type === 'khan' || e.type === 'archon' ? 4.9 : 4.4; this.bar(e.x, y, e.z, 3.6, e.hp / e.maxHp, [0.8, 0.03, 0.04], 0.34); if (e.maxShield) this.bar(e.x, y + 0.5, e.z, 3.6, e.shield / e.maxShield, [0.2, 0.6, 1], 0.16); } else if (e.hp > e.maxHp * 1.05) this.bar(e.x, e.d.r * 2.9 * (e.fat || 1) + 0.6, e.z, 1.3, e.hp / e.maxHp - 1, [0.1, 0.75, 0.12], 0.16); // green: extra health from the wrong magic
+      if (e.d.boss) { const y = e.d.bar || e.type === 'khan' || e.type === 'archon' ? 4.9 : 4.4; this.bar(e.x, y, e.z, 3.6, e.hp / e.maxHp, [0.8, 0.03, 0.04], 0.34); if (e.maxShield) this.bar(e.x, y + 0.5, e.z, 3.6, e.shield / e.maxShield, [0.2, 0.6, 1], 0.16); } else if (e.hp > e.maxHp * 1.05) this.bar(e.x, e.d.r * 2.9 * (e.fat || 1) + 0.6, e.z, 1.3, e.hp / e.maxHp - 1, [0.1, 0.75, 0.12], 0.16); // green: extra health from the wrong magic
       else if (e.hp < e.maxHp && e.d.r > 0.58) this.bar(e.x, e.d.fly ? 3.7 : e.type === 'ram' ? 3.6 : 2.6, e.z, 1.3, e.hp / e.maxHp, [0.8, 0.03, 0.04], 0.14);
     }
     const h = g.hero; if (h.down <= 0 && h.hp < h.maxHp - 1) this.bar(h.x, 0.35, h.z + 0.95, 1.5, h.hp / h.maxHp, ok(h.hp / h.maxHp), 0.16);
@@ -594,7 +597,7 @@ export class View {
     const dx = q.x - h.x, dz = q.z - h.z, d = Math.hypot(dx, dz); if (d < 1.6) return;
     const yaw = new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(dx, dz)), step = 0.72, n = Math.min(40, Math.floor((d - 1.6) / step)), off = (t * 2.4) % step, red = q.k === 'breaker';
     for (let i = 0; i <= n; i++) { const r = 1.05 + i * step + off; if (r > d - 0.7) break; const x = h.x + (dx / d) * r, z = h.z + (dz / d) * r; this.arrowB.put(x, 0.1, z, yaw, 1.35, 1, 1.35, ...(red ? [0.2, 0.005, 0.005] : [0.01, 0.06, 0.2])); this.arrowB.put(x, 0.115, z, yaw, 0.95, 1, 0.95, ...(red ? [1, 0.05, 0.04] : [0.05, 0.45, 1])); }
-    if (q.k !== 'foe' && !red) { const y = (q.k === 'post' ? 5.2 : q.k === 'pile' ? 2.4 + (Math.min(240, g.pile.n) / 4) * 0.115 : 1.7) + Math.sin(t * 6) * 0.25; this.markB.put(q.x, y, q.z, new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, t * 2, 0)), 1, 1, 1, 0.2, 0.95, 0.25); }
+    if (q.k !== 'foe' && !red) { const y = (q.k === 'post' ? 5.2 : q.k === 'tree' ? 3.6 : q.k === 'pile' ? 2.4 + (Math.min(240, g.pile.n) / 4) * 0.115 : 1.7) + Math.sin(t * 6) * 0.25; this.markB.put(q.x, y, q.z, new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, t * 2, 0)), 1, 1, 1, 0.2, 0.95, 0.25); }
   }
 
   animate(dt, t) {
@@ -615,7 +618,7 @@ export class View {
     for (const [id, p] of this.pads) {
       p.in = Math.min(1, p.in + dt * 4);
       if (p.paid !== p.p.paid) { p.paid = p.p.paid; drawPad(p.c, p.p); p.tex.needsUpdate = true; }
-      const can = p.p.cost - p.p.paid <= h.coins, on = Math.hypot(p.p.x - h.x, p.p.z - h.z) < 1.6;
+      const can = p.p.cost - p.p.paid <= (p.p.good ? h.goods[p.p.good] : h.coins), on = Math.hypot(p.p.x - h.x, p.p.z - h.z) < 1.6;
       const s = p.in * (on ? 1.1 : 1 + (can ? Math.sin(t * 5) * 0.035 : 0)); p.m.scale.set(s, s, 1); p.m.material.opacity = can || on ? 1 : 0.86;
     }
     if (g.hall.hit > 0 && !g.over) this.hallM.rotation.z = Math.sin(t * 50) * 0.012 * g.hall.hit; else if (!g.over) this.hallM.rotation.z = 0;

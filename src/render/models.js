@@ -1,10 +1,10 @@
 // Every character and building, built from primitives. Characters face +z and stand on y = 0.
 import { Geo } from './geo.js';
 
-const SKIN = '#f3c9a8', DARK = '#3a2a2c', WOOD = '#9c6a55', WOOD2 = '#855443', WOODL = '#b98069', PLASTER = '#f1e3dc', IRON = '#6d7288', GOLD = '#ffb62e', BLUE = '#2f63e0', BLUED = '#1f43a8', RED = '#e0262f', REDD = '#a3141f', WHITE = '#f4f1f5', FUR = '#f0e6e2';
+export const SKIN = '#f3c9a8', DARK = '#3a2a2c', WOOD = '#9c6a55', WOOD2 = '#855443', WOODL = '#b98069', PLASTER = '#f1e3dc', IRON = '#6d7288', GOLD = '#ffb62e', BLUE = '#2f63e0', BLUED = '#1f43a8', RED = '#e0262f', REDD = '#a3141f', WHITE = '#f4f1f5', FUR = '#f0e6e2';
 
 // ---------------------------------------------------------------- characters
-function legs(g, c, w = 0.13, h = 0.32, k = 1) {
+export function legs(g, c, w = 0.13, h = 0.32, k = 1) {
   g.limb(h, 0, 0.75, 0, () => g.box(0.17 * k, h, 0.2 * k, c, -w, h / 2, 0.01));
   g.limb(h, 0, -0.75, 0, () => g.box(0.17 * k, h, 0.2 * k, c, w, h / 2, 0.01));
 }
@@ -16,8 +16,8 @@ function raider(g, { body = RED, hood = RED, face = SKIN, k = 1, hoodTop = '#f04
   g.dome(0.34, hood, 0, 0.9, -0.03, { ky: 1.15, top: hoodTop, lo: 0.75 });
   g.box(0.1, 0.05, 0.04, DARK, -0.1, 0.93, 0.31); g.box(0.1, 0.05, 0.04, DARK, 0.1, 0.93, 0.31);
 }
-const armR = (g, fn, hit = -1.7) => g.limb(0.72, 0, 0.35, hit, fn);
-const armL = (g, fn) => g.limb(0.72, 0, -0.35, 0, fn);
+export const armR = (g, fn, hit = -1.7) => g.limb(0.72, 0, 0.35, hit, fn);
+export const armL = (g, fn) => g.limb(0.72, 0, -0.35, 0, fn);
 
 export const UNITS = {
   grunt(g) {
@@ -273,9 +273,10 @@ export function heroModel(g, weapon) {
   g.ball(0.3, SKIN, 0, 1.18, 0.05); g.dome(0.34, '#c98a2f', 0, 1.18, -0.03); g.box(0.34, 0.14, 0.1, '#c98a2f', 0, 1.02, 0.28);
   g.cyl(0.33, 0.3, 0.16, GOLD, 0, 1.42, -0.01); for (let i = 0; i < 5; i++) g.cone(0.08, 0.24, GOLD, Math.cos(i * 1.257 + 0.3) * 0.27, 1.58, Math.sin(i * 1.257 + 0.3) * 0.27, { n: 4 });
   const hands = () => { g.box(0.13, 0.13, 0.44, WHITE, 0.28, 0.82, 0.22); g.box(0.13, 0.13, 0.44, WHITE, -0.28, 0.82, 0.22); };
-  g.limb(0.85, 0, 0, weapon === 'spear' || weapon === 'staff' ? -0.9 : -0.35, () => {
+  g.limb(0.85, 0, 0, weapon === 'axe' ? -1.5 : weapon === 'spear' || weapon === 'staff' ? -0.9 : -0.35, () => {
     hands();
     if (weapon === 'bow' || weapon === 'firebow') { const c = weapon === 'bow' ? '#b5713c' : '#e2502a'; g.ring(0.62, 0.07, c, 0, 0.88, 0.26, { arc: Math.PI, rx: Math.PI / 2 - 0.25 }); g.box(1.22, 0.035, 0.035, WHITE, 0, 0.88, 0.26); g.box(0.05, 0.05, 0.95, WOODL, 0, 0.92, 0.62); if (weapon === 'firebow') g.ball(0.14, '#ffb02e', 0, 0.95, 1.14, { d: 0, lo: 1 }); }
+    else if (weapon === 'axe') { g.cyl(0.05, 0.05, 1.2, WOODL, 0.3, 1.1, 0.5, { rx: 0.5 }); g.box(0.09, 0.32, 0.46, '#d7dbe6', 0.3, 1.58, 0.92, { rx: 0.5, top: '#fff' }); }
     else if (weapon === 'crossbow') { g.box(0.14, 0.14, 0.9, WOOD, 0, 0.84, 0.6); g.box(1.0, 0.09, 0.12, WOODL, 0, 0.9, 0.9); g.box(0.8, 0.07, 0.1, GOLD, 0, 0.8, 1.02); }
     else if (weapon === 'spear') { g.cyl(0.05, 0.05, 1.9, WOODL, 0.32, 0.95, 0.4, { rx: 1.35 }); g.cone(0.12, 0.42, '#e4e8f2', 0.32, 1.2, 1.42, { rx: 1.35 }); g.box(0.07, 0.26, 0.3, RED, 0.32, 1.1, 0.95); }
     else if (weapon === 'handgun') { g.cyl(0.2, 0.15, 0.95, '#4a4f63', 0, 0.86, 0.75, { rx: Math.PI / 2 }); g.cyl(0.24, 0.24, 0.12, GOLD, 0, 0.86, 1.2, { rx: Math.PI / 2 }); g.box(0.14, 0.2, 0.4, WOOD, 0, 0.78, 0.2); }
@@ -284,7 +285,7 @@ export function heroModel(g, weapon) {
 }
 
 // ---------------------------------------------------------------- buildings
-function plankRoof(g, w, d, y, h, o = {}) {
+export function plankRoof(g, w, d, y, h, o = {}) {
   const n = Math.max(4, Math.round(d / 0.42)), sl = Math.hypot(w / 2, h), a = Math.atan2(h, w / 2);
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
     const z = -d / 2 + (i + 0.5) * (d / n), len = sl + 0.12 + g.r() * 0.18;

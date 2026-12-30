@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 893" font-family="Nunito, 'Segoe UI', sans-serif" role="img" aria-label="Map of the Chapter 2 town and what each mission adds"><defs><marker id="r" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker><marker id="g" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f6f43"/></marker><clipPath id="m"><rect width="930" height="765"/></clipPath></defs><rect width="930" height="893" fill="#fff"/><rect width="930" height="765" fill="#a9d8b0"/>
+<rect x="615.0" y="0.0" width="315" height="765" fill="#c3dba0"/>
+<g clip-path="url(#m)">
+<path d="M645.0,-15.0C636.3,17.5 598.8,117.5 592.5,180.0C586.3,242.5 607.5,297.5 607.5,360.0C607.5,422.5 586.3,485.0 592.5,555.0C598.8,625.0 636.3,742.5 645.0,780.0" fill="none" stroke="#e9d9b0" stroke-width="66" stroke-linecap="butt" />
+<path d="M645.0,-15.0C636.3,17.5 598.8,117.5 592.5,180.0C586.3,242.5 607.5,297.5 607.5,360.0C607.5,422.5 586.3,485.0 592.5,555.0C598.8,625.0 636.3,742.5 645.0,780.0" fill="none" stroke="#5fb0e0" stroke-width="52.5" stroke-linecap="butt" />
+<path d="M375.0,-15.0C380.0,7.5 402.5,80.0 405.0,120.0C407.5,160.0 392.5,185.0 390.0,225.0C387.5,265.0 390.0,337.5 390.0,360.0" fill="none" stroke="#f0dcc0" stroke-width="42" stroke-linecap="butt" />
+<path d="M945.0,375.0C922.5,370.0 850.0,347.5 810.0,345.0C770.0,342.5 750.0,357.5 705.0,360.0C660.0,362.5 592.5,360.0 540.0,360.0C487.5,360.0 415.0,360.0 390.0,360.0" fill="none" stroke="#f0dcc0" stroke-width="42" stroke-linecap="butt" />
+<path d="M420.0,780.0C412.5,760.0 380.0,707.5 375.0,660.0C370.0,612.5 387.5,545.0 390.0,495.0C392.5,445.0 390.0,382.5 390.0,360.0" fill="none" stroke="#f0dcc0" stroke-width="42" stroke-linecap="butt" />
+<rect x="562.5" y="334.5" width="84" height="51" rx="5" fill="#a06a45" stroke="#2b7fd4" stroke-width="3"/>
+<circle cx="22.5" cy="152.2" r="12.446186276826163" fill="#3a8f69"/>
+<circle cx="88.8" cy="124.9" r="13.663571521483163" fill="#2f7d5c"/>
+<circle cx="126.2" cy="128.2" r="14.775374204281427" fill="#3a8f69"/>
+<circle cx="193.5" cy="118.5" r="14.17957302237841" fill="#2f7d5c"/>
+<circle cx="279.8" cy="55.5" r="12.871157226558383" fill="#3a8f69"/>
+<circle cx="245.5" cy="120.5" r="11.26943651739016" fill="#2f7d5c"/>
+<circle cx="237.9" cy="87.7" r="15.61200910602324" fill="#3a8f69"/>
+<circle cx="276.8" cy="38.5" r="13.565277315473779" fill="#2f7d5c"/>
+<circle cx="313.3" cy="119.1" r="14.218771176514576" fill="#3a8f69"/>
+<circle cx="204.4" cy="151.0" r="15.541670805561203" fill="#2f7d5c"/>
+<circle cx="139.8" cy="68.8" r="15.185854778245954" fill="#3a8f69"/>
+<circle cx="127.2" cy="42.7" r="12.488197914552035" fill="#2f7d5c"/>
+<circle cx="157.5" cy="63.0" r="15.68630849369164" fill="#3a8f69"/>
+<circle cx="198.1" cy="124.9" r="15.389260017494326" fill="#2f7d5c"/>
+<circle cx="41.0" cy="60.0" r="13.80315011637432" fill="#3a8f69"/>
+<circle cx="182.8" cy="81.1" r="11.964749500139034" fill="#2f7d5c"/>
+<circle cx="308.8" cy="28.8" r="12.827317225666398" fill="#3a8f69"/>
+<circle cx="130.9" cy="115.7" r="15.62173941061913" fill="#2f7d5c"/>
+<circle cx="184.7" cy="44.6" r="13.028108405428057" fill="#3a8f69"/>
+<circle cx="111.8" cy="72.9" r="13.119751464165631" fill="#2f7d5c"/>
+<circle cx="127.3" cy="96.8" r="14.070218727490968" fill="#3a8f69"/>
+<circle cx="96.0" cy="150.2" r="13.289183974400714" fill="#2f7d5c"/>
+<circle cx="294.3" cy="111.5" r="14.171748748594778" fill="#3a8f69"/>
+<circle cx="185.1" cy="93.0" r="14.444975180758618" fill="#2f7d5c"/>
+<circle cx="318.5" cy="77.5" r="14.541158779310603" fill="#3a8f69"/>
+<circle cx="101.6" cy="104.6" r="12.752939429950406" fill="#2f7d5c"/>
+<circle cx="126.6" cy="76.8" r="14.97360550890379" fill="#3a8f69"/>
+<circle cx="298.9" cy="36.8" r="15.095935541715443" fill="#2f7d5c"/>
+<circle cx="47.0" cy="79.0" r="11.767858000829749" fill="#3a8f69"/>
+<circle cx="47.0" cy="163.0" r="12.100027477880953" fill="#2f7d5c"/>
+<circle cx="221.7" cy="41.6" r="13.28553368117918" fill="#3a8f69"/>
+<circle cx="209.3" cy="40.6" r="15.609354603853706" fill="#2f7d5c"/>
+<circle cx="301.1" cy="147.9" r="15.426104528562215" fill="#3a8f69"/>
+<circle cx="308.4" cy="129.5" r="12.377107897483329" fill="#2f7d5c"/>
+<circle cx="25.8" cy="56.4" r="11.380199197856802" fill="#3a8f69"/>
+<circle cx="23.0" cy="108.9" r="12.156881403251031" fill="#2f7d5c"/>
+<circle cx="256.0" cy="90.7" r="14.437626598606643" fill="#3a8f69"/>
+<circle cx="97.5" cy="146.7" r="12.175811847753735" fill="#2f7d5c"/>
+<circle cx="140.3" cy="148.4" r="11.591863289285387" fill="#3a8f69"/>
+<circle cx="176.6" cy="21.4" r="15.56495416563235" fill="#2f7d5c"/>
+<circle cx="223.1" cy="152.4" r="11.10498603345127" fill="#3a8f69"/>
+<circle cx="306.0" cy="47.8" r="15.843685750311094" fill="#2f7d5c"/>
+<circle cx="200.6" cy="117.8" r="12.331356808697505" fill="#3a8f69"/>
+<circle cx="92.7" cy="50.8" r="13.82205400887041" fill="#2f7d5c"/>
+<circle cx="39.0" cy="130.6" r="14.503514630023163" fill="#3a8f69"/>
+<circle cx="247.4" cy="92.0" r="11.163655115833345" fill="#2f7d5c"/>
+<polyline points="361.5,217.5 135.0,217.5 135.0,615.0 357.0,615.0" fill="none" stroke="#6d5a4a" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="420.0,615.0 489.0,615.0" fill="none" stroke="#6d5a4a" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="528.0,615.0 555.0,615.0 555.0,459.0" fill="none" stroke="#6d5a4a" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="555.0,408.0 555.0,388.5" fill="none" stroke="#6d5a4a" stroke-width="6" stroke-linejoin="round"/>
+<polyline points="555.0,331.5 555.0,217.5 418.5,217.5" fill="none" stroke="#6d5a4a" stroke-width="6" stroke-linejoin="round"/>
+<path d="M840.0,172.5C831.3,181.3 802.5,212.5 787.5,225.0C772.5,237.5 756.3,243.8 750.0,247.5" fill="none" stroke="#5a4636" stroke-width="13" stroke-dasharray="4 7"/>
+<path d="M840.0,172.5C831.3,181.3 802.5,212.5 787.5,225.0C772.5,237.5 756.3,243.8 750.0,247.5" fill="none" stroke="#3b3f46" stroke-width="8"/>
+<path d="M840.0,172.5C831.3,181.3 802.5,212.5 787.5,225.0C772.5,237.5 756.3,243.8 750.0,247.5" fill="none" stroke="#d9cbb4" stroke-width="4.6"/>
+<path d="M742.5,270.0C740.0,285.0 736.2,334.0 727.5,360.0C718.8,386.0 710.5,413.5 690.0,426.0C669.5,438.5 629.5,433.5 604.5,435.0C579.5,436.5 554.8,426.3 540.0,435.0C525.3,443.8 520.0,478.8 516.0,487.5" fill="none" stroke="#5a4636" stroke-width="13" stroke-dasharray="4 7"/>
+<path d="M742.5,270.0C740.0,285.0 736.2,334.0 727.5,360.0C718.8,386.0 710.5,413.5 690.0,426.0C669.5,438.5 629.5,433.5 604.5,435.0C579.5,436.5 554.8,426.3 540.0,435.0C525.3,443.8 520.0,478.8 516.0,487.5" fill="none" stroke="#3b3f46" stroke-width="8"/>
+<path d="M742.5,270.0C740.0,285.0 736.2,334.0 727.5,360.0C718.8,386.0 710.5,413.5 690.0,426.0C669.5,438.5 629.5,433.5 604.5,435.0C579.5,436.5 554.8,426.3 540.0,435.0C525.3,443.8 520.0,478.8 516.0,487.5" fill="none" stroke="#d9cbb4" stroke-width="4.6"/>
+<rect x="565.5" y="428.3" width="78" height="13.5" rx="5" fill="none" stroke="#d9711c" stroke-width="2"/>
+<path d="M516.0,540.0C515.0,552.5 508.5,575.0 510.0,615.0C511.5,655.0 522.5,752.5 525.0,780.0" fill="none" stroke="none" stroke-width="0.15" stroke-linecap="butt" />
+<path d="M513.0,564.0C511.5,580.0 503.0,624.0 504.0,660.0C505.0,696.0 516.5,760.0 519.0,780.0" fill="none" stroke="#5a4636" stroke-width="13" stroke-dasharray="4 7"/>
+<path d="M513.0,564.0C511.5,580.0 503.0,624.0 504.0,660.0C505.0,696.0 516.5,760.0 519.0,780.0" fill="none" stroke="#3b3f46" stroke-width="8"/>
+<path d="M513.0,564.0C511.5,580.0 503.0,624.0 504.0,660.0C505.0,696.0 516.5,760.0 519.0,780.0" fill="none" stroke="#d9cbb4" stroke-width="4.6"/>
+<circle cx="724.5" cy="364.5" r="17" fill="none" stroke="#c62828" stroke-width="3.5"/>
+<text x="804.0" y="424.5" font-size="14" font-weight="600" text-anchor="middle" fill="#a61b1b" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Raids can break</text>
+<text x="804.0" y="444.0" font-size="14" font-weight="600" text-anchor="middle" fill="#a61b1b" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">the rails here</text>
+<rect x="357.0" y="330.0" width="66" height="60" rx="5" fill="#f4b81f" stroke="#fff" stroke-width="3"/>
+<text x="390.0" y="365.3" font-size="16" font-weight="700" text-anchor="middle" fill="#1c2b2a" >Hall</text>
+<rect x="214.5" y="243.0" width="51" height="42" rx="5" fill="#2f9e5b" stroke="#fff" stroke-width="2.5"/>
+<text x="240.0" y="270" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="240.0" y="302.3" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Wood yard</text>
+<rect x="259.5" y="330.0" width="51" height="42" rx="5" fill="#2f9e5b" stroke="#fff" stroke-width="2.5"/>
+<text x="285.0" y="357" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="285.0" y="389.3" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">People camp</text>
+<rect x="225.0" y="480.7" width="45" height="28.5" rx="5" fill="#2f9e5b" stroke="#fff" stroke-width="2.5"/>
+<text x="247.5" y="501" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="247.5" y="526.5" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Wood</text>
+<rect x="292.5" y="480.7" width="45" height="28.5" rx="5" fill="#2f9e5b" stroke="#fff" stroke-width="2.5"/>
+<text x="315.0" y="501" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">1</text>
+<text x="315.0" y="526.5" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Meat</text>
+<rect x="421.5" y="480.7" width="45" height="28.5" rx="5" fill="#2b7fd4" stroke="#fff" stroke-width="2.5"/>
+<text x="444.0" y="501" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">2</text>
+<text x="444.0" y="526.5" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Planks</text>
+<rect x="160.5" y="480.7" width="45" height="28.5" rx="5" fill="#d9711c" stroke="#fff" stroke-width="2.5"/>
+<text x="183.0" y="501" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">3</text>
+<text x="183.0" y="526.5" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Iron</text>
+<text x="261.0" y="555.0" font-size="15" font-weight="700" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Market counters</text>
+<rect x="463.5" y="261.0" width="51" height="42" rx="5" fill="#2b7fd4" stroke="#fff" stroke-width="2.5"/>
+<text x="489.0" y="288" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">2</text>
+<text x="489.0" y="320.3" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Sawmill</text>
+<text x="604.5" y="321.0" font-size="14" font-weight="700" text-anchor="middle" fill="#2b7fd4" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">2  Bridge</text>
+<rect x="837.0" y="121.5" width="51" height="42" rx="5" fill="#d9711c" stroke="#fff" stroke-width="2.5"/>
+<text x="862.5" y="148.5" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">3</text>
+<text x="862.5" y="112.5" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Mine</text>
+<rect x="721.5" y="228.0" width="51" height="42" rx="5" fill="#d9711c" stroke="#fff" stroke-width="2.5"/>
+<text x="747.0" y="255" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">3</text>
+<text x="747.0" y="219.0" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Forge</text>
+<rect x="489.0" y="507.0" width="54" height="42" rx="5" fill="#d9711c" stroke="#fff" stroke-width="2.5"/>
+<text x="516.0" y="534" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">3</text>
+<text x="516.0" y="499.5" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Station</text>
+<rect x="162.0" y="360.0" width="54" height="42" rx="5" fill="#7a55c7" stroke="#fff" stroke-width="2.5"/>
+<text x="189.0" y="387" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">4</text>
+<text x="189.0" y="419.3" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Cannon works</text>
+<circle cx="459.0" cy="177.0" r="17" fill="#7a55c7" stroke="#fff" stroke-width="2.5"/><text x="459.0" y="183" font-size="17" font-weight="700" text-anchor="middle" fill="#fff">4</text>
+<text x="459.0" y="150.0" font-size="14" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Giant cannon</text>
+<text x="172.5" y="96.0" font-size="16" font-weight="700" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Forest: chop here</text>
+<path d="M390.0,21.0l1.7000000000000002,34" stroke="#c62828" stroke-width="7" marker-end="url(#r)"/>
+<text x="423.0" y="36.0" font-size="14" font-weight="700" text-anchor="start" fill="#c62828" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Raids, mission 1 on. Giant, mission 4</text>
+<path d="M912.0,366.0l-34,-2.72" stroke="#c62828" stroke-width="7" marker-end="url(#r)"/>
+<text x="840.0" y="330.0" font-size="14" font-weight="700" text-anchor="start" fill="#c62828" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke"></text>
+<text x="921.0" y="331.5" font-size="14" font-weight="700" text-anchor="end" fill="#c62828" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Raids, mission 2 on</text>
+<path d="M396.0,744.0l-8.5,-34" stroke="#1f6f43" stroke-width="7" marker-end="url(#g)"/>
+<text x="180.0" y="708.0" font-size="14" font-weight="700" text-anchor="start" fill="#1f6f43" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">Customers. Always safe</text>
+<text x="825.0" y="570.0" font-size="17" font-weight="700" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">East bank</text>
+<text x="825.0" y="594.0" font-size="13" font-weight="600" text-anchor="middle" fill="#1c2b2a" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">opens when the bridge is fixed</text>
+</g>
+<rect x="18" y="791" width="40" height="40" rx="6" fill="#2f9e5b"/><text x="38" y="818" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">1</text><text x="68" y="808" font-size="17" font-weight="700" fill="#1c2b2a">First Market</text><text x="68" y="828" font-size="14" fill="#3c4b4a">Spring. Sell 60 goods</text>
+<rect x="246" y="791" width="40" height="40" rx="6" fill="#2b7fd4"/><text x="266" y="818" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">2</text><text x="296" y="808" font-size="17" font-weight="700" fill="#1c2b2a">Broken Bridge</text><text x="296" y="828" font-size="14" fill="#3c4b4a">Summer. 60 planks</text>
+<rect x="474" y="791" width="40" height="40" rx="6" fill="#d9711c"/><text x="494" y="818" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">3</text><text x="524" y="808" font-size="17" font-weight="700" fill="#1c2b2a">Iron Line</text><text x="524" y="828" font-size="14" fill="#3c4b4a">Autumn. Rails + 20 iron</text>
+<rect x="702" y="791" width="40" height="40" rx="6" fill="#7a55c7"/><text x="722" y="818" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">4</text><text x="752" y="808" font-size="17" font-weight="700" fill="#1c2b2a">Iron Giant</text><text x="752" y="828" font-size="14" fill="#3c4b4a">Winter. 3 cannon parts</text>
+<text x="18" y="869" font-size="14" fill="#3c4b4a">The number on a building is the mission that adds it. Everything you build stays for the next one. Brown lines are walls.</text></svg>

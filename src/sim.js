@@ -26,7 +26,7 @@ export const WALL_NAMES = ['Broken fence', 'Palisade', 'Heavy palisade', 'Stone 
 export class Game {
   constructor({ level, meta = {}, seed = 1 }) {
     this.level = level;
-    this.L = level.endless ? 4 : level.id;
+    this.L = level.endless ? 4 : level.power || level.id;
     this.rand = rng(seed * 7919 + level.id * 104729);
     this.layout = buildLayout(level);
     this.roads = this.layout.roads;
@@ -63,6 +63,7 @@ export class Game {
     this.spin = level.magic ? level.magic.spin ?? Math.floor(this.rand() * 60) : 0;
     this.hatch = [];
     this.homes = this.layout.homes.map(([x, z]) => ({ x, z, up: false })); // the village grows with the base
+    this.blocks = []; // extra round obstacles [x, z, r], used by chapter 2
     this.done = new Set();
     this.pads = [];
     this.makePads();
@@ -277,6 +278,7 @@ export class Game {
     }
     return best;
   }
+  trains() { return this.muster.ready.length < PARTY_MAX; }
   sent(t) { return this.walkers.some((f) => f.to === t); }
   lend(t, f) { // f: a recruit from the camp. Without one, the nearest follower goes.
     if (!f) {
@@ -306,7 +308,7 @@ export class Game {
       if (f.moving) { f.face = Math.atan2(dx, dz); f.walk += dt * 11; }
     };
     // the camp trains one at a time and keeps a few waiting
-    if (!this.over && m.ready.length < PARTY_MAX) {
+    if (!this.over && this.trains()) {
       m.t -= dt;
       if (m.t <= 0) { m.t = d.every; const [x, z] = this.layout.spots.tent; const f = this.recruit(x, z + 0.9); m.ready.push(f); this.emit('recruit', { x: f.x, z: f.z - 1.4 }); }
     }
@@ -734,6 +736,7 @@ export class Game {
     if (this.smith) c.push([this.layout.spots.smith[0], this.layout.spots.smith[1], 1.6]);
     for (const k of this.layout.cliffs) c.push([k.x, k.z, k.r]);
     for (const k of this.homes) if (k.up) c.push([k.x, k.z, 1.4]);
+    c.push(...this.blocks);
     for (const [x, z, r] of c) {
       const dx = h.x - x, dz = h.z - z, d = hyp(dx, dz), R = r + 0.4;
       if (d < R) { const q = Math.min(R - d, 0.3) / (d || 1); h.x += (dx || 0.1) * q; h.z += (dz || 0.1) * q; }
@@ -767,7 +770,7 @@ export class Game {
     // pads
     if (!up || this.over) return;
     for (const pad of this.pads) {
-      if (!pad.on) continue;
+      if (!pad.on || pad.good) continue; // tiles paid in goods belong to chapter 2
       if (Math.max(Math.abs(pad.x - h.x), Math.abs(pad.z - h.z)) < 1.45 && hyp(pad.x - h.x, pad.z - h.z) < 1.6) {
         pad.stand += dt;
         if (pad.wait) continue; // a fresh tile under the hero's feet stays shut until they step off once
@@ -943,6 +946,7 @@ export class Game {
     if (d.skill === 'summon') { summon('grunt', 4); e.sk = 8; }
     else if (d.skill === 'riders') { summon('rider', 2); e.sk = 9; }
     else if (d.skill === 'shift') { slam(); e.sk = 9; }
+    else if (d.skill === 'roar') { e.n = (e.n || 0) + 1; if (e.n % 2) summon('wolf', 3); else slam(); e.sk = 6; }
     else if (d.skill === 'archon') { e.n = (e.n || 0) + 1; if (e.n % 2) slam(); else for (let i = 0; i < 2; i++) freeze(15, 4); if (e.shield <= 0 && e.n % 4 === 0) { e.shield = e.maxShield * 0.5; this.emit('heal', { x: e.x, z: e.z, r: 2 }); } e.sk = 6; }
     else if (d.skill === 'slam') { slam(); if (e.shield <= 0) { e.shield = e.maxShield * 0.6; this.emit('heal', { x: e.x, z: e.z, r: 2 }); } e.sk = 7; }
     else { e.n = (e.n || 0) + 1; if (e.n % 3 === 1) slam(); else if (e.n % 3 === 2) summon(this.rand() < 0.5 ? 'shield' : 'rider', 3); else for (let i = 0; i < 3; i++) freeze(16, 5); e.sk = 5; }

@@ -42,6 +42,18 @@ export class Sound {
       case 'omen': if (this.ok('omen', 0.4)) [294, 415, 392].forEach((f, i) => this.tone(f, 0.34, 0.2, 'triangle', f, i * 0.14)); break;
       case 'shift': [220, 330, 494].forEach((f, i) => this.tone(f, 0.4, 0.22, 'sawtooth', f * 1.5, i * 0.07)); break;
       case 'wave': [196, 262, e.boss ? 185 : 330].forEach((f, i) => this.tone(f, 0.42, 0.24, 'sawtooth', f, i * 0.16)); break;
+      case 'chop': if (this.ok('chop', 0.08)) { this.tone(e.down ? 150 : 260, 0.09, 0.3, 'triangle', 90); this.hiss(0.05, 0.3, 1500, 1.5, 500); if (e.down) this.hiss(0.4, 0.3, 500, 0.8, 140, 0.05); } break;
+      case 'haul': if (this.ok('haul', 0.06)) this.tone(e.good === 'meat' ? 330 : 440, 0.05, 0.13, 'triangle', e.good === 'meat' ? 250 : 360); break;
+      case 'sale': if (this.ok('sale', 0.1)) { this.tone(1319, 0.12, 0.2, 'triangle'); this.tone(1760, 0.3, 0.2, 'triangle', 1760, 0.09); } break;
+      case 'saw': if (this.ok('saw', 0.3)) { this.tone(420, 0.28, 0.09, 'sawtooth', 620); this.hiss(0.3, 0.14, 2600, 3, 3400); } break;
+      case 'steal': [880, 660, 494].forEach((f, i) => this.tone(f, 0.12, 0.26, 'square', f * 0.9, i * 0.09)); break;
+      case 'escape': this.tone(330, 0.5, 0.26, 'sawtooth', 110); break;
+      case 'huff': if (this.ok('huff', 0.3)) this.tone(260, 0.35, 0.22, 'sawtooth', 120); break;
+      case 'bonus': [0, 0.45].forEach((at) => { this.tone(1047, 0.9, 0.3, 'sine', 1040, at); this.tone(2510, 0.5, 0.1, 'sine', 2500, at); }); break;
+      case 'alarm': [0, 0.75].forEach((at) => { this.tone(147, 0.7, 0.32, 'sawtooth', 156, at); this.tone(220, 0.7, 0.2, 'sawtooth', 233, at); }); break;
+      case 'raid': [196, 262, e.boss ? 185 : 330].forEach((f, i) => this.tone(f, 0.42, 0.24, 'sawtooth', f, i * 0.16)); break;
+      case 'calm': [523, 659, 784].forEach((f, i) => this.tone(f, 0.3, 0.22, 'triangle', f, i * 0.09)); break;
+      case 'goal': [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.4, 0.26, 'triangle', f, i * 0.1)); break;
       case 'horn': this.tone(147, 0.7, 0.3, 'sawtooth', 156); break;
       case 'heroHurt': if (this.ok('ouch', 0.15)) this.tone(210, 0.12, 0.3, 'square', 110); break;
       case 'heroDown': this.tone(330, 0.6, 0.35, 'triangle', 80); break;

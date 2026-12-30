@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Coinhold</title>
-<meta name="claude:search" content="Coinhold is a one-thumb 3D castle defence game. The player walks a crowned hero around, shoots red raiders, stacks their coins on his back and stands on priced pads to build towers, walls, mines and barracks. Eighteen levels, six lands, bosses, elemental monsters countered by wizard towers, wallbreakers with bombs, tower choices, squads, an armory and an endless mode. Low-poly look, similar to kingdom-building mobile ad games and tower defence.">
+<meta name="claude:search" content="Coinhold is a one-thumb 3D castle defence game. The player walks a crowned hero around, shoots red raiders, stacks their coins on his back and stands on priced pads to build towers, walls, mines and barracks. Two chapters: eighteen levels in six lands, and a town where you chop wood, sell goods to customers and fight off beast raids. Bosses, elemental monsters countered by wizard towers, wallbreakers with bombs, tower choices, squads, an armory and an endless mode. Low-poly look, similar to kingdom-building mobile ad games and tower defence.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12352f">
 <link rel="stylesheet" href="style.css">
@@ -15,6 +15,7 @@
 <div id="posts" aria-hidden="true"></div>
 <div id="alerts" aria-hidden="true"></div>
 <div id="omens" aria-hidden="true"></div>
+<div id="wants" aria-hidden="true"></div>
 <div id="labels" aria-hidden="true"></div>
 <div id="threats" aria-hidden="true"></div>
 
@@ -23,13 +24,16 @@
     <button id="pause" class="chip" aria-label="Pause"><i></i><i></i></button>
     <button id="book" class="chip" data-manual aria-label="Manual" hidden><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" d="M12 6C9.5 4.3 6 4 3 4.800V19c3-.800 6.500-.500 9 1.200 2.500-1.700 6-2 9-1.200V4.800C18 4 14.500 4.300 12 6zM12 6v14"/></svg></button>
     <div id="hall" class="chip" title="Hall health"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#ff5a5f" d="M12 21S2.5 14.6 2.5 8.4A5 5 0 0 1 12 6a5 5 0 0 1 9.500 2.400C21.500 14.600 12 21 12 21z"/></svg><b id="hallN">100%</b></div>
+    <button id="tune" class="chip" data-opt="music" aria-label="Music" title="Music (N)" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#fff" d="M9 4.500 20 2v13.500a3.300 3 0 1 1-2.400-2.900V7L11.400 8.400v9.800A3.300 3 0 1 1 9 15.300z"/><path class="off" fill="none" stroke="#ff5a5f" stroke-width="3" stroke-linecap="round" d="M3 3 21 21"/></svg></button>
+    <div id="goal" class="chip" title="Goods sold" hidden><span id="goalPic"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#7dff94" d="M2 3h20v5a3.300 3.300 0 0 1-6.600 0 3.300 3.300 0 0 1-6.700 0A3.300 3.300 0 0 1 2 8zM3 14h18v3h-1.500v5h-2.500v-5H7v5H4.500v-5H3z"/></svg></span><b id="goalN">0/60</b></div>
   </div>
   <div class="mid">
     <div id="wave"><i id="waveFill"></i><b id="waveN">Wave 1 of 5</b></div>
-    <button id="call" hidden>Call next wave <span id="callN">+5</span></button>
+    <button id="call" hidden><em id="callT">Call next wave</em> <span id="callN">+5</span></button>
   </div>
   <div class="right"><div id="coins"><b id="coinN">0</b><i class="coin"></i></div>
-    <div id="party" class="chip" title="Archers with you" hidden><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="7" r="5" fill="#7fb0ff"/><path fill="#7fb0ff" d="M2 23c0-6 4-9 10-9s10 3 10 9z"/></svg><b id="partyN">0/5</b></div></div>
+    <div id="party" class="chip" title="Archers with you" hidden><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="7" r="5" fill="#7fb0ff"/><path fill="#7fb0ff" d="M2 23c0-6 4-9 10-9s10 3 10 9z"/></svg><b id="partyN">0/5</b></div>
+    <div id="bag" class="chip" title="Goods you carry" hidden></div></div>
 </div>
 
 <div id="banner" role="status"></div>
@@ -39,9 +43,11 @@
 <main id="menu" class="screen">
   <h1>Coinhold</h1>
   <p class="sub" id="menuSub">Carry the coins. Build the hold. Break the siege.</p>
-  <button id="play" class="big">Play</button>
+  <div id="chapters">
+    <article class="chapter hold"><img alt="" id="pic1"><div><small>Chapter 1</small><h2>The Hold</h2><p id="text1"></p></div><div class="go"><button id="play" class="big">Play</button><button data-go="levels">Levels</button></div></article>
+    <article class="chapter works" id="works"><img alt="" id="pic2"><div><small>Chapter 2</small><h2>The Works</h2><p id="text2"></p></div><div class="go"><button id="play2" class="big">Play</button><button data-go="missions">Missions</button></div></article>
+  </div>
   <nav>
-    <button data-go="levels">Levels</button>
     <button data-go="armory">Armory <span class="crowns" data-crowns>0</span></button>
     <button data-go="options">Options</button>
     <button data-manual>Manual</button>
@@ -49,6 +55,7 @@
 </main>
 
 <section id="levels" class="screen panel" hidden aria-label="Levels"><header><button class="back" data-go="menu" aria-label="Back">Back</button><h2>Levels</h2><span class="stat"><i class="star on"></i><b id="starN">0</b></span></header><div id="levelList" class="scroll"></div></section>
+<section id="missions" class="screen panel" hidden aria-label="Missions"><header><button class="back" data-go="menu" aria-label="Back">Back</button><h2>The Works</h2><span class="stat"><i class="star on"></i><b id="starW">0</b></span></header><div id="missionList" class="scroll"></div></section>
 <section id="armory" class="screen panel" hidden aria-label="Armory"><header><button class="back" data-go="menu" aria-label="Back">Back</button><h2>Armory</h2><span class="crowns" data-crowns>0</span></header><div class="scroll"><h3>Weapon</h3><div id="weaponList"></div><h3>Kingdom</h3><div id="perkList"></div></div></section>
 <section id="options" class="screen panel small" hidden aria-label="Options"><header><button class="back" data-go="menu" aria-label="Back">Back</button><h2>Options</h2><span></span></header><div class="scroll" id="optionList"></div></section>
 
