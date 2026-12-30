@@ -71,6 +71,7 @@ Progress is saved in the browser's local storage.
 | `src/render/` | Three.js models, pads and camera |
 | `src/main.js` | Screens, HUD and the play loop |
 
+    npm run stamp                     # after changing src/ or style.css: new file addresses, so no browser mixes two versions
     npm test                          # rules tests
     npm run balance -- 0.8 3 1 18     # bot skill, seeds, first level, last level
     sh test/bal.sh 0.8 3              # the same for every level at once
