@@ -11,7 +11,7 @@ export class Bot {
     const magic = new Set(g.sites.map((s) => this.magic(g, s)));
     const pads = g.pads.filter((p) => p.on && (p.act.t !== 'mage' || magic.has(p))).sort((a, b) => a.prio - b.prio);
     const ready = pads.filter((p) => p.cost - p.paid <= h.coins);
-    if (h.hp < 45) return { x: 0, z: -4.5 };
+    if (h.hp < 45) { const [x, z] = g.layout.fx([0, -4.5]); return { x, z }; }
     // towers without anyone to work them are useless, so those come before anything else, unless the camp has sent someone
     const empty = g.party.length && g.towers.find((t) => g.idle(t) && !g.sent(t)); if (empty) return empty;
     if (ready.length) return this.rand() < this.skill ? ready[0] : ready[Math.floor(this.rand() * ready.length)];

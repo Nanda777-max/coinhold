@@ -64,12 +64,12 @@ function drawArmory() {
   crowns(); const done = Save.cleared(save);
   $('weaponList').innerHTML = Object.entries(WEAPONS).map(([k, w]) => {
     const lvl = save.weapons[k] || 0, open = done >= w.unlock, cost = weaponCost(lvl || 1), dmg = Math.round(w.dmg * weaponMul(lvl || 1) * (w.count || 1));
-    const acts = !open ? `<span>Clear level ${w.unlock}</span>` : [save.weapon === k ? '<span>Equipped</span>' : `<button data-equip="${k}">Equip</button>`, lvl < WEAPON_MAX ? `<button class="crowns" data-forge="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Upgrade ${w.name} for ${cost} crowns">${cost}</button>` : '<span>Max</span>'].join('');
-    return `<div class="item${save.weapon === k ? ' on' : ''}${open ? '' : ' locked'}"><img alt="" src="${pics['w_' + k] || ''}"><div><b>${w.name}</b><p>${w.text} ${dmg} damage.</p></div><div class="acts">${acts}</div></div>`;
+    const acts = !open ? `<span>Clear level ${w.unlock}</span>` : [save.weapon === k ? '<span>Equipped</span>' : `<button data-equip="${k}">Equip</button>`, lvl < WEAPON_MAX ? `<button class="crowns" data-forge="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Upgrade ${w.name} for ${cost} crowns"><span>Upgrade</span>${cost}</button>` : '<span>Max</span>'].join('');
+    return `<div class="item${save.weapon === k ? ' on' : ''}${open ? '' : ' locked'}"><img alt="" src="${pics['w_' + k] || ''}"><div><b>${w.name}</b><p>${w.text} ${dmg} damage${open && lvl < WEAPON_MAX ? `, ${Math.round(w.dmg * weaponMul((lvl || 1) + 1) * (w.count || 1))} after an upgrade` : ''}.</p></div><div class="acts">${acts}</div></div>`;
   }).join('');
   $('perkList').innerHTML = Object.entries(PERKS).map(([k, p]) => {
     const n = save.perks[k] || 0, cost = perkCost(n);
-    return `<div class="item perk"><div><b>${p.name}</b><p>${p.text(Math.min(PERK_MAX, n + (n < PERK_MAX ? 1 : 0)))}</p><div class="pips">${Array.from({ length: PERK_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>${n < PERK_MAX ? `<button class="crowns" data-perk="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Buy ${p.name} for ${cost} crowns">${cost}</button>` : '<span>Max</span>'}</div>`;
+    return `<div class="item perk"><div><b>${p.name}</b><p>${n && n < PERK_MAX ? "Next: " : ""}${p.text(Math.min(PERK_MAX, n + (n < PERK_MAX ? 1 : 0)))}</p><div class="pips">${Array.from({ length: PERK_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>${n < PERK_MAX ? `<button class="crowns" data-perk="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Buy ${p.name} for ${cost} crowns"><span>Upgrade</span>${cost}</button>` : '<span>Max</span>'}</div>`;
   }).join('');
 }
 const OPTS = { sound: 'Sound effects', music: 'Music', guide: 'Guide arrows', calm: 'No screen shake' };
@@ -81,7 +81,7 @@ function demo() { // the title screen shows a real battle, fast-forwarded to a g
   const level = LEVELS[[2, 4, 7, 10][Math.floor(Save.cleared(save) / 3) % 4]];
   game = new Game({ level, seed: 3, meta: { weapon: save.weapon, weapons: save.weapons, perks: { tower: 5, gate: 8, mine: 6, chest: 4, troop: 5 } } }); bot = new Bot(1);
   view.load(game);
-  for (let i = 0; i < 30 * 115 && !game.over; i++) { game.step(1 / 30, bot.input(game, 1 / 30)); for (const e of game.events) if (['build', 'pad', 'padGone', 'walls'].includes(e.type)) view.event(e); game.events.length = 0; }
+  for (let i = 0; i < 30 * 115 && !game.over; i++) { game.step(1 / 30, bot.input(game, 1 / 30)); for (const e of game.events) if (['build', 'pad', 'padGone', 'walls', 'home'].includes(e.type)) view.event(e); game.events.length = 0; }
   view.fx.length = view.lumps.length = view.fly.length = 0; view.beams.forEach((b) => (b.t = 0.99)); view.pops.forEach((p) => (p.t = 1)); view.shake = 0; view.orbit = true; view.look.set(5, 0, 5); view.dist = 38;
   mode = 'menu';
 }

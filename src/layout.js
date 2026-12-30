@@ -1,48 +1,7 @@
 // Turns a level description into geometry: roads, wall rings, gates and building spots.
-// Units are metres-ish. Hall sits at 0,0. +x is screen right, +z is towards the viewer.
+import { MAPS } from './maps.js';
 
-const ROADS = [
-  [[52, -8], [41, -5], [30, 0], [19.5, 5.5], [14.5, 8.6], [10, 9.6], [7, 7], [3.6, 3.6], [1.7, 1.7]],
-  [[-8, 52], [-5, 41], [0, 30], [5.5, 19.5], [8.6, 14.5], [9.6, 10], [7, 7], [3.6, 3.6], [1.7, 1.7]],
-  [[-46, 42], [-35, 34], [-24.5, 25.5], [-15.6, 17], [-11, 11.4], [-7, 7], [-3.6, 3.6], [-1.7, 1.7]],
-  [[40, -46], [31, -34], [21, -23.5], [12.6, -14.2], [9.4, -9.8], [7, -7], [3.6, -3.6], [1.7, -1.7]],
-];
-const PIVOT = [3, 3, 3, 3]; // control points further out than this swing with the level's bend
-
-const RINGS = {
-  front:  [[[14, 0], [0, 14]]],
-  back:   [[[0, 14], [-14, 0], [0, -14], [14, 0]]],
-  bailey: [[[14, 0], [24, 10], [10, 24], [0, 14]]],
-  expand: [[[14, 0], [16, -10], [8, -18], [-3, -23]], [[0, 14], [-10, 20], [-20.5, 14], [-25, 4]]],
-};
-
-// Towers: where they stand, where their upgrade pads go (up), the side the branch pads fan out to (fan)
-export const SLOTS = {
-  T1:  { x: 10.6, z: 3.4,   up: [12.9, 5.0],   fan: [0.7, -0.7],  road: 0 },
-  T2:  { x: 3.4,  z: 10.6,  up: [5.0, 12.9],   fan: [-0.7, 0.7],  road: 0 },
-  T3:  { x: 22.4, z: 10.2,  up: [19.2, 11.6],  fan: [-0.7, 0.7],  road: 0 },
-  T4:  { x: 10.2, z: 22.4,  up: [11.6, 19.2],  fan: [0.7, -0.7],  road: 1 },
-  T5:  { x: 16.9, z: 2.6,   up: [19.4, -0.4],  fan: [0.7, 0.7],   road: 0 },
-  T6:  { x: 2.6,  z: 16.9,  up: [-0.4, 19.4],  fan: [0.7, 0.7],   road: 1 },
-  T7:  { x: -10.6, z: 3.4,  up: [-13.2, 5.2],  fan: [-0.7, -0.7], road: 2 },
-  T8:  { x: -3.4, z: 10.6,  up: [-5.4, 13.2],  fan: [0.7, 0.7],   road: 2 },
-  T9:  { x: 10.6, z: -3.4,  up: [12.8, -5.6],  fan: [0.7, 0.7],   road: 3 },
-  T10: { x: 3.4,  z: -10.6, up: [5.0, -13.2],  fan: [-0.7, -0.7], road: 3 },
-};
-export const SPOTS = {
-  M1: [-6.8, -2.8], M2: [-2.8, -6.8], pile: [-3.9, -3.9],
-  mega: [-13.6, -9.8],
-  recruit: [-6.9, 2.2], recruitUp: [-5.2, -0.2], tent: [-8.5, 1.2],
-  walls: [0.6, -10.4],
-  B1: [0, 7.7], B1up: [0, 4.6], B2: [7.7, 0], B2up: [4.6, 0],
-  range: [12.8, 12.8], rangeUp: [15.6, 15.6],
-  expand: [-10.4, -0.6],
-  smith: [-5.2, -16.4], smithUp: [-1.4, -16.8],
-  stable: [-17.6, 1.2], stableUp: [-17.6, -3],
-};
-// Wizard sites: one beside each road, a tower in the middle and room for five choice pads around it.
-const SITES = [{ at: [23.7, -3.6], rot: 30 }, { at: [-3.6, 23.7], rot: 60 }, { at: [-16.9, 9.7], rot: 0 }, { at: [18.1, -12], rot: 330 }];
-export const CLIFFS = [[-30, 5, 5], [-30, -4, 5.5], [-27, -13, 6], [-22, -21, 6], [-14, -28, 6], [-5, -31, 5.5]];
+const PIVOT = 3; // on maps that swing, control points further out than this turn with the level's bend
 
 function catmull(pts, step = 0.25) {
   const out = [];
@@ -72,6 +31,15 @@ function catmull(pts, step = 0.25) {
     acc += d;
   }
   return res;
+}
+// how far x,z is from a line of points
+export function lineDist(x, z, pts) {
+  let near = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], bx = pts[i + 1][0] - ax, bz = pts[i + 1][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)));
+    near = Math.min(near, Math.hypot(x - ax - bx * t, z - az - bz * t));
+  }
+  return near;
 }
 
 export class Road {
@@ -108,27 +76,33 @@ function cross(a, b, c, d) {
 export const GATE_W = 3.9;
 
 export function buildLayout(level) {
-  const m = level.mirror || 1;
-  const fx = (p) => [p[0] * m, p[1]];
+  const map = MAPS[level.map || 'cross'], m = level.mirror || 1, turn = level.turn || 0;
+  const fx = ([x, z]) => { x *= m; for (let i = 0; i < turn; i++) [x, z] = [-z || 0, x]; return [x, z]; }; // flip, then quarter turns
+  const line = (l) => l.map(fx);
   const roads = level.roads.map((r, idx) => {
-    const base = ROADS[r], piv = base[PIVOT[r]];
-    const a = ((level.bend || 0) * (r % 2 ? -1 : 1) * Math.PI) / 180;
+    const base = map.roads[r], piv = base[PIVOT];
+    const a = map.swing ? ((level.bend || 0) * (r % 2 ? -1 : 1) * Math.PI) / 180 : 0;
     const pts = base.map((p, i) => {
-      if (i >= PIVOT[r]) return p;
-      const dx = p[0] - piv[0], dz = p[1] - piv[1], k = a * (PIVOT[r] - i) * 0.6;
+      if (i >= PIVOT) return p;
+      const dx = p[0] - piv[0], dz = p[1] - piv[1], k = a * (PIVOT - i) * 0.6;
       return [piv[0] + dx * Math.cos(k) - dz * Math.sin(k), piv[1] + dx * Math.sin(k) + dz * Math.cos(k)];
-    }).map(fx);
-    const road = new Road(idx, pts);
+    });
+    const road = new Road(idx, line(pts));
     road.kind = r;
     return road;
   });
+  const slots = {};
+  for (const [id, s] of Object.entries(map.slots)) {
+    if (!level.roads.includes(s.road)) continue;
+    const [x, z] = fx([s.x, s.z]);
+    slots[id] = { id, x, z, up: fx(s.up), fan: fx(s.fan), road: s.road };
+  }
 
   const gates = [], walls = [];
-  for (const [ring, lines] of Object.entries(RINGS)) {
-    for (const line0 of lines) {
-      const line = line0.map(fx);
-      for (let i = 0; i < line.length - 1; i++) {
-        const a = line[i], b = line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (const [ring, lines] of Object.entries(map.rings)) {
+    for (const pts of lines.map(line)) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const cuts = [];
         for (const road of roads) {
           for (let k = 0; k < road.pts.length - 1; k++) {
@@ -165,7 +139,7 @@ export function buildLayout(level) {
         const x = w.a[0] + ((w.b[0] - w.a[0]) * t) / L, z = w.a[1] + ((w.b[1] - w.a[1]) * t) / L, far = Math.hypot(x - g.x, z - g.z);
         if (far < GATE_W / 2 + 1.5 || far > 8) continue;
         if (gates.some((q) => q !== g && Math.hypot(q.x - x, q.z - z) < GATE_W / 2 + 1.2)) continue;
-        if (level.roads.some((r) => Object.values(SLOTS).some((s) => s.road === r && Math.hypot(s.x * m - x, s.z - z) < 2.6))) continue;
+        if (Object.values(slots).some((s) => Math.hypot(s.x - x, s.z - z) < 2.6)) continue;
         const on = g.on.map(({ road, s }) => { const n = roads[road].nearest(x, z), p = roads[road].at(n.s, {}); return { road, s: n.s, off: (z - p.z) * p.dx - (x - p.x) * p.dz, skew: Math.abs(n.s - s) }; });
         g.holes.push({ x, z, on, cost: far + on.reduce((a, o) => a + o.skew * 2, 0) });
       }
@@ -176,17 +150,14 @@ export function buildLayout(level) {
     g.holes = [p, q].filter(Boolean);
   }
 
-  const slots = {};
-  for (const [id, s] of Object.entries(SLOTS)) {
-    if (!level.roads.includes(s.road)) continue;
-    slots[id] = { id, x: s.x * m, z: s.z, up: fx(s.up), fan: fx(s.fan), road: s.road };
-  }
   const sites = !level.magic ? [] : level.roads.map((r, road) => {
-    const { at, rot } = SITES[r], ring = [0, 1, 2, 3, 4].map((i) => { const a = ((rot + i * 72) * Math.PI) / 180; return [at[0] + Math.cos(a) * 3.1, at[1] + Math.sin(a) * 3.1]; });
+    const { at, rot } = map.sites[r], [x, z] = fx(at), ring = [0, 1, 2, 3, 4].map((i) => { const a = ((rot + i * 72) * Math.PI) / 180; return fx([at[0] + Math.cos(a) * 3.1, at[1] + Math.sin(a) * 3.1]); });
     ring.sort((a, b) => b[1] - a[1]); // the camera looks north, so tiles in front of the tower come first
-    return { id: 'E' + r, road, kind: r, x: at[0] * m, z: at[1], ring: ring.map(fx) };
+    return { id: 'E' + r, road, kind: r, x, z, ring };
   });
-  const spots = Object.fromEntries(Object.entries(SPOTS).map(([k, v]) => [k, fx(v)]));
-  const cliffs = CLIFFS.map(([x, z, r]) => ({ x: x * m, z, r }));
-  return { mirror: m, roads, gates, walls, slots, sites, spots, cliffs, hall: { x: 0, z: 0, r: 2.3 } };
+  const spots = Object.fromEntries(Object.entries(map.spots).map(([k, v]) => [k, fx(v)]));
+  const cliffs = map.cliffs.map(([cx, cz, r]) => { const [x, z] = fx([cx, cz]); return { x, z, r }; });
+  const ridges = (map.ridges || []).map((q) => ({ r: q.r, pts: line(q.pts) }));
+  const water = map.water ? { w: map.water.w, road: new Road(-1, line(map.water.pts)) } : null;
+  return { fx, roads, gates, walls, slots, sites, spots, cliffs, ridges, water, homes: (map.homes || []).map(fx), paths: (map.paths || []).map((p, i) => new Road(-2 - i, line(p))), hall: { x: 0, z: 0, r: 2.3 } };
 }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVELS, ENDLESS, ENEMIES, PARTY_MAX, TOWERS } from '../src/data.js';
+import { MAPS } from '../src/maps.js';
+import { lineDist } from '../src/layout.js';
 import { Game } from '../src/sim.js';
 import { Bot } from '../src/bot.js';
 import { ELEMENTS, ORDER, SMALL, matchup, beats, heals, sides, choices, FAT } from '../src/elements.js';
@@ -339,4 +341,51 @@ test('what a tile says it beats and heals agrees with the rules', () => {
     assert.ok(beats(el).length && beats(el).length <= 2, 'fits on the tile');
     for (const foe of ORDER) { assert.equal(beats(el).includes(foe), ELEMENTS[foe].hurtBy.includes(el)); assert.equal(heals(el).includes(foe), ELEMENTS[foe].fedBy.includes(el)); }
   }
+});
+
+// ---- maps
+test('levels in a row are played on different maps, and every map is used', () => {
+  for (let i = 1; i < LEVELS.length; i++) assert.notEqual(LEVELS[i].map, LEVELS[i - 1].map, `level ${LEVELS[i].id}`);
+  assert.deepEqual([...new Set(all.map((l) => l.map))].sort(), Object.keys(MAPS).sort());
+  const looks = all.map((l) => [l.map, l.turn || 0, l.mirror, l.biome].join()); assert.equal(new Set(looks).size, looks.length);
+});
+
+test('rocks and cottages stay off the roads and the building spots', () => {
+  const problems = [];
+  for (const level of all) {
+    const g = new Game({ level }), { cliffs, ridges, homes, water } = g.layout, tiles = [...g.pads.map((p) => [p.x, p.z, p.id]), ...g.sites.flatMap((s) => [[s.x, s.z, s.id], ...s.ring.map(([x, z]) => [x, z, s.id])])];
+    for (const r of g.roads) for (const [x, z] of r.pts) {
+      if (cliffs.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1.6)) problems.push(`L${level.id} cliff on road ${r.kind}`);
+      if (ridges.some((q) => lineDist(x, z, q.pts) < q.r + 1.6)) problems.push(`L${level.id} ridge on road ${r.kind}`);
+      if (homes.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 3.2)) problems.push(`L${level.id} cottage on road ${r.kind}`);
+    }
+    for (const [x, z, id] of tiles) {
+      if (ridges.some((q) => lineDist(x, z, q.pts) < q.r + 1.2)) problems.push(`L${level.id} ${id} on a ridge`);
+      if (homes.some(([hx, hz]) => Math.hypot(hx - x, hz - z) < 2.7)) problems.push(`L${level.id} ${id} by a cottage`);
+      if (water && water.road.nearest(x, z).d < water.w + 1.2) problems.push(`L${level.id} ${id} in the river`);
+    }
+  }
+  assert.deepEqual([...new Set(problems)], []);
+});
+
+test('the hero climbs over a ridge, wades through the river and stays dry on a bridge', () => {
+  const g = new Game({ level: LEVELS[1] }), [ax, az] = g.layout.ridges[0].pts[2]; put(g, { x: ax + 6, z: az });
+  let top = 0; for (let i = 0; i < 60; i++) { quiet(g, 1 / 30, { x: -1, z: 0 }); top = Math.max(top, g.hero.hop); } assert.ok(g.hero.x < ax - 4 && top > 1.5);
+  const r = new Game({ level: LEVELS[3] }), W = r.layout.water.road; let wet = 0, dry = 0;
+  for (const [x, z] of W.pts) { const h = r.fenceHop(x, z); if (r.roads.some((q) => q.nearest(x, z).d < 2)) { assert.ok(h >= 0); dry++; } else if (h < -0.3) wet++; } assert.ok(wet > 50 && dry > 5);
+});
+
+test('the village grows as you build', () => {
+  const g = new Game({ level: LEVELS[2] }); assert.ok(g.homes.length > 5 && !g.homes.some((h) => h.up));
+  for (const id of ['T1', 'T2', 'M1']) g.complete(g.pads.find((p) => p.id === id)); assert.equal(g.homes.filter((h) => h.up).length, 1);
+});
+
+test('with Standing orders the camp fills the archer posts, without them it never does', () => {
+  const fill = (n) => {
+    const g = new Game({ level: LEVELS[2], meta: { perks: { crew: n } } }); for (const id of ['T1', 'T2', 'M1', 'RC']) g.complete(g.pads.find((p) => p.id === id));
+    put(g, { x: 0, z: 5 }); let t = 0; for (; t < 120 && g.towers.some((q) => g.seats(q) > 0); t++) quiet(g, 1);
+    assert.ok(g.towers.every((q) => q.men.length <= q.def.seats)); return [t, g];
+  };
+  assert.equal(fill(0)[0], 120); const [slow, g] = fill(1), [fast] = fill(8); assert.ok(slow < 90 && fast < slow, `${slow} ${fast}`);
+  quiet(g, 20); assert.equal(g.walkers.length, 0); assert.equal(g.muster.ready.length, PARTY_MAX); assert.equal(g.party.length, 0);
 });

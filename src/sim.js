@@ -1,9 +1,9 @@
 // The whole game without any drawing. The renderer reads this state and drains `events`.
 // Runs in Node too, which is how the levels are balanced (see test/balance.mjs).
-import { ENEMIES, TOWERS, SQUADS, RECRUITS, PARTY_MAX, WEAPONS, PERKS, TUNE, weaponMul } from './data.js';
+import { ENEMIES, TOWERS, SQUADS, RECRUITS, PARTY_MAX, WEAPONS, PERKS, FILL_EVERY, TUNE, weaponMul } from './data.js';
 import { MAGES, MAGE_COST } from './data.js';
 import { matchup, sides, choices, ORDER, SMALL, BIG, STRONG, PLAIN, FEED, FAT } from './elements.js';
-import { buildLayout } from './layout.js';
+import { buildLayout, lineDist } from './layout.js';
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -32,6 +32,7 @@ export class Game {
     this.roads = this.layout.roads;
     const perk = (k) => (meta.perks?.[k] || 0) * PERKS[k].per;
     this.mod = { tower: 1 + perk('tower'), troop: 1 + perk('troop'), mine: 1 + perk('mine'), gate: 1 + perk('gate'), hero: 1 + perk('hero') };
+    this.orders = perk('crew'); this.fillT = 0; // Standing orders: the camp keeps the archer posts full
     const wid = meta.weapon && WEAPONS[meta.weapon] ? meta.weapon : 'bow';
     this.weapon = { id: wid, ...WEAPONS[wid], mul: weaponMul(meta.weapons?.[wid] || 1) };
     this.events = [];
@@ -40,7 +41,7 @@ export class Game {
     this.stats = { kills: 0, coins: 0, built: 0, fed: 0 };
     this.uid = 1;
 
-    this.hero = { x: 2.6 * this.layout.mirror, z: 4.2, vx: 0, vz: 0, face: 0, hp: 100, maxHp: 100, cd: 0, atk: 0, hurtT: 9, down: 0, hop: 0, coins: TUNE.startCoins(this.L) + perk('chest') };
+    this.hero = { x: this.layout.fx([2.6, 4.2])[0], z: this.layout.fx([2.6, 4.2])[1], vx: 0, vz: 0, face: 0, hp: 100, maxHp: 100, cd: 0, atk: 0, hurtT: 9, down: 0, hop: 0, coins: TUNE.startCoins(this.L) + perk('chest') };
     const hallHp = Math.round((320 + 30 * this.L) * this.mod.gate);
     this.hall = { x: 0, z: 0, hp: hallHp, maxHp: hallHp, hit: 0 };
     this.wallTier = 0;
@@ -61,6 +62,7 @@ export class Game {
     this.sites = this.layout.sites.map((s) => ({ ...s, open: false, el: null, tier: 0, n: 0, offer: '' }));
     this.spin = level.magic ? level.magic.spin ?? Math.floor(this.rand() * 60) : 0;
     this.hatch = [];
+    this.homes = this.layout.homes.map(([x, z]) => ({ x, z, up: false })); // the village grows with the base
     this.done = new Set();
     this.pads = [];
     this.makePads();
@@ -207,6 +209,8 @@ export class Game {
       if (this.idle(t) && this.party.length && hyp(t.x - this.hero.x, t.z - this.hero.z) < 6.5) this.lend(t);
     }
     if (a.t === 'mage') this.sitePads(this.sites.find((s) => s.id === a.site));
+    const home = this.stats.built % 3 === 0 && this.homes.find((k) => !k.up);
+    if (home) { home.up = true; this.emit('home', { home }); }
     this.refreshPads();
     this.hintT = 0;
   }
@@ -308,7 +312,7 @@ export class Game {
     }
     m.ready.forEach((f, i) => {
       const a = -0.5 + (i % 6) * 0.62;
-      walk(f, m.x + Math.cos(a) * 1.35 * this.layout.mirror, m.z + Math.sin(a) * 1.35, 5);
+      const [ox, oz] = this.layout.fx([Math.cos(a) * 1.35, Math.sin(a) * 1.35]); walk(f, m.x + ox, m.z + oz, 5);
       if (!f.moving) f.face = Math.atan2(h.x - f.x, h.z - f.z);
     });
     // stand in the camp to take them along
@@ -324,8 +328,16 @@ export class Game {
       if (!f && m.ready.length) this.walkers.push(f = m.ready.shift());
       if (f) f.to = t;
     }
+    if (this.orders && !this.over) { // with Standing orders it also fills the free places on archer posts, the emptiest post first
+      this.fillT -= dt;
+      if (this.fillT <= 0 && m.ready.length) {
+        const free = (t) => (this.needsCrew(t) ? 0 : this.seats(t) - this.walkers.filter((f) => f.to === t).length);
+        const t = this.towers.reduce((a, b) => (free(b) > (a ? free(a) : 0) ? b : a), null);
+        if (t) { const f = m.ready.shift(); f.to = t; this.walkers.push(f); this.fillT = FILL_EVERY(this.orders); }
+      }
+    }
     this.walkers = this.walkers.filter((f) => {
-      if (f.to && !this.idle(f.to)) f.to = null; // someone else was faster: back to the camp
+      if (f.to && this.seats(f.to) <= 0) f.to = null; // someone else was faster: back to the camp
       const { x, z } = f.to || m;
       walk(f, x, z, WALKER); this.pushOut(f);
       f.hop += (this.fenceHop(f.x, f.z) - f.hop) * (1 - Math.exp(-dt * 22));
@@ -664,7 +676,7 @@ export class Game {
     h.flash = Math.max(0, (h.flash || 0) - dt * 6); h.atk = Math.max(0, h.atk - dt * 5);
     if (h.down > 0) {
       h.down -= dt; h.vx = h.vz = 0;
-      if (h.down <= 0) { h.hp = h.maxHp; h.x = 2.4 * this.layout.mirror; h.z = 4; h.down = 0; this.emit('heroUp', { x: h.x, z: h.z }); }
+      if (h.down <= 0) { h.hp = h.maxHp; [h.x, h.z] = this.layout.fx([2.4, 4]); h.down = 0; this.emit('heroUp', { x: h.x, z: h.z }); }
       return;
     }
     h.hurtT += dt;
@@ -706,7 +718,11 @@ export class Game {
       const t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz)));
       near = Math.min(near, hyp(x - ax - bx * t, z - az - bz * t));
     }
-    return near < 1.1 ? Math.cos((near / 1.1) * Math.PI * 0.5) * (this.wallTier > 0 ? 1.75 : 1.1) : 0;
+    let hop = near < 1.1 ? Math.cos((near / 1.1) * Math.PI * 0.5) * (this.wallTier > 0 ? 1.75 : 1.1) : 0;
+    for (const q of this.layout.ridges) { const d = lineDist(x, z, q.pts) / (q.r + 0.7); if (d < 1) hop = Math.max(hop, 1.95 * Math.sqrt(1 - d * d)); } // up and over the rocks
+    const w = this.layout.water;
+    if (!hop && w) { const d = w.road.nearest(x, z).d; if (d < w.w && !this.roads.some((r) => r.nearest(x, z).d < 2.1)) return -0.42 * Math.min(1, (w.w - d) * 1.6); } // wading, unless there is a bridge
+    return hop;
   }
 
   pushOut(h) {
@@ -717,6 +733,7 @@ export class Game {
     if (this.muster.on) c.push([...this.layout.spots.tent, 0.8]);
     if (this.smith) c.push([this.layout.spots.smith[0], this.layout.spots.smith[1], 1.6]);
     for (const k of this.layout.cliffs) c.push([k.x, k.z, k.r]);
+    for (const k of this.homes) if (k.up) c.push([k.x, k.z, 1.4]);
     for (const [x, z, r] of c) {
       const dx = h.x - x, dz = h.z - z, d = hyp(dx, dz), R = r + 0.4;
       if (d < R) { const q = Math.min(R - d, 0.3) / (d || 1); h.x += (dx || 0.1) * q; h.z += (dz || 0.1) * q; }

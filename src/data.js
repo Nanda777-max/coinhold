@@ -101,12 +101,14 @@ export const WEAPON_MAX = 8;
 export const weaponMul = (lvl) => 1 + 0.16 * (lvl - 1);
 export const weaponCost = (lvl) => 12 + lvl * 10;
 
+export const FILL_EVERY = (n) => 17 - 2 * n; // seconds between two archers sent by the camp, with n steps of Standing orders
 export const PERKS = {
   tower: { name: 'Sharper arrows', per: 0.08, text: (n) => `Towers deal +${n * 8}% damage` },
   troop: { name: 'Drill yard',     per: 0.09, text: (n) => `Squads get +${n * 9}% health and damage` },
   mine:  { name: 'Rich veins',     per: 0.10, text: (n) => `Mines dig +${n * 10}% faster` },
   gate:  { name: 'Iron hinges',    per: 0.15, text: (n) => `Gates and hall get +${n * 15}% health` },
   hero:  { name: 'Light boots',    per: 0.04, text: (n) => `Hero moves +${n * 4}% faster, wider coin reach` },
+  crew:  { name: 'Standing orders', per: 1,  text: (n) => `The camp fills free places on your archer posts by itself, one archer every ${FILL_EVERY(n)} seconds` },
   chest: { name: 'War chest',      per: 12,   text: (n) => `Start every level with +${n * 12} coins` },
 };
 export const PERK_MAX = 8;
@@ -114,16 +116,17 @@ export const perkCost = (lvl) => 10 + lvl * 9;
 
 // ---------------------------------------------------------------- biomes
 export const BIOMES = {
-  meadow: { name: 'Green Vale',   grass: '#4fae86', blotch: '#5dbb92', road: '#e6c4bd', roadEdge: '#d9b1ab', rockTop: '#b9acc9', rock: '#8f86ab', tree: '#1f7a62', treeTop: '#2b9476', trunk: '#6b4636', sun: '#fff3dc', sky: '#cfe6ff', fog: '#4fae86' },
-  autumn: { name: 'Amber Woods',  grass: '#b3a457', blotch: '#c1b267', road: '#ecd2b0', roadEdge: '#cda77f', rockTop: '#c2aab0', rock: '#94808d', tree: '#c9632b', treeTop: '#e08a35', trunk: '#5d3b2a', sun: '#ffe7c0', sky: '#ffe9cf', fog: '#b3a457' },
-  desert: { name: 'Red Dunes',    grass: '#dcae6d', blotch: '#e6bd80', road: '#f5e0bd', roadEdge: '#d8b384', rockTop: '#d78d67', rock: '#ad6350', tree: '#5b9158', treeTop: '#74a964', trunk: '#8a6a3f', sun: '#fff0cf', sky: '#ffe2c4', fog: '#dcae6d' },
-  snow:   { name: 'White Reach',  grass: '#cfe0ec', blotch: '#dfecf5', road: '#b9b3c9', roadEdge: '#9b95b0', rockTop: '#eef4fb', rock: '#8d9cc0', tree: '#3d7584', treeTop: '#e9f4fa', trunk: '#5a4a4a', sun: '#f3f6ff', sky: '#d9e6ff', fog: '#cfe0ec' },
-  fen:    { name: 'Witch Fen',    grass: '#6f7f8f', blotch: '#7d8e9c', road: '#cdbfd6', roadEdge: '#a593b5', rockTop: '#a08cc0', rock: '#6d5b90', tree: '#3f6f6b', treeTop: '#5a9488', trunk: '#4a3a4e', sun: '#efe6ff', sky: '#cbd3e6', fog: '#6f7f8f' },
-  ember:  { name: 'Ember Crags',  grass: '#7d5f5c', blotch: '#8b6b66', road: '#e0b59a', roadEdge: '#b07f68', rockTop: '#a4503c', rock: '#5c3a40', tree: '#8f3a26', treeTop: '#d8622c', trunk: '#33262a', sun: '#ffdcc0', sky: '#ffd2b8', fog: '#7d5f5c' },
+  meadow: { name: 'Green Vale',   grass: '#4fae86', blotch: '#5dbb92', road: '#e6c4bd', roadEdge: '#d9b1ab', rockTop: '#b9acc9', rock: '#8f86ab', tree: '#1f7a62', treeTop: '#2b9476', trunk: '#6b4636', sun: '#fff3dc', sky: '#cfe6ff', fog: '#4fae86', water: '#3f9fd6', foam: '#c9ecfa' },
+  autumn: { name: 'Amber Woods',  grass: '#b3a457', blotch: '#c1b267', road: '#ecd2b0', roadEdge: '#cda77f', rockTop: '#c2aab0', rock: '#94808d', tree: '#c9632b', treeTop: '#e08a35', trunk: '#5d3b2a', sun: '#ffe7c0', sky: '#ffe9cf', fog: '#b3a457', water: '#3d8fb0', foam: '#d3ebee' },
+  desert: { name: 'Red Dunes',    grass: '#dcae6d', blotch: '#e6bd80', road: '#f5e0bd', roadEdge: '#d8b384', rockTop: '#d78d67', rock: '#ad6350', tree: '#5b9158', treeTop: '#74a964', trunk: '#8a6a3f', sun: '#fff0cf', sky: '#ffe2c4', fog: '#dcae6d', water: '#35adb0', foam: '#d9f3e6' },
+  snow:   { name: 'White Reach',  grass: '#cfe0ec', blotch: '#dfecf5', road: '#b9b3c9', roadEdge: '#9b95b0', rockTop: '#eef4fb', rock: '#8d9cc0', tree: '#3d7584', treeTop: '#e9f4fa', trunk: '#5a4a4a', sun: '#f3f6ff', sky: '#d9e6ff', fog: '#cfe0ec', water: '#8fc7e6', foam: '#ffffff' },
+  fen:    { name: 'Witch Fen',    grass: '#6f7f8f', blotch: '#7d8e9c', road: '#cdbfd6', roadEdge: '#a593b5', rockTop: '#a08cc0', rock: '#6d5b90', tree: '#3f6f6b', treeTop: '#5a9488', trunk: '#4a3a4e', sun: '#efe6ff', sky: '#cbd3e6', fog: '#6f7f8f', water: '#4f7f86', foam: '#b8d6c8' },
+  ember:  { name: 'Ember Crags',  grass: '#7d5f5c', blotch: '#8b6b66', road: '#e0b59a', roadEdge: '#b07f68', rockTop: '#a4503c', rock: '#5c3a40', tree: '#8f3a26', treeTop: '#d8622c', trunk: '#33262a', sun: '#ffdcc0', sky: '#ffd2b8', fog: '#7d5f5c', water: '#7a3f4c', foam: '#d9a08c' },
 };
 
 // ---------------------------------------------------------------- levels
-// roads: 0 right, 1 bottom, 2 lower-left, 3 top. roadFrom: wave a road wakes up.
+// map: where it is played, see maps.js. mirror and turn (quarter turns) flip it around, bend swings the crossroads.
+// roads: which of the map's roads are used. roadFrom: wave a road wakes up.
 // pool: enemy -> first wave it may appear in. unlocks: what can be built here.
 // magic: elementals. from = first wave, els = elements in play, towers = what the sites offer (default els),
 //   only = roads that get them, hold = waves before every side moves on to the next element,
@@ -131,45 +134,45 @@ export const BIOMES = {
 // breakers: wallbreakers. from = first wave, every = waves between them, n = how many in that wave.
 const U = (o) => ({ squads: [], branches: [], expand: false, smith: false, roads: 1, ...o });
 export const LEVELS = [
-  { id: 1,  name: 'First Coins',      biome: 'meadow', roads: [0],          roadFrom: [0],          waves: 6,  pool: { grunt: 0, brute: 2 }, bend: 0,  mirror: 1,
+  { id: 1,  name: 'First Coins',      biome: 'meadow', map: 'cross', roads: [0],          roadFrom: [0],          waves: 6,  pool: { grunt: 0, brute: 2 }, bend: 0,  mirror: 1,
     build: U({}), news: 'Kill raiders, grab coins, stand on pads.' },
-  { id: 2,  name: 'Two Roads',        biome: 'meadow', roads: [0, 1],       roadFrom: [0, 1],       waves: 8,  pool: { grunt: 0, brute: 1, runner: 2 }, bend: 5, mirror: 1,
+  { id: 2,  name: 'Two Roads',        biome: 'meadow', map: 'ridge', roads: [0, 1],       roadFrom: [0, 1],       waves: 8,  pool: { grunt: 0, brute: 1, runner: 2 }, mirror: 1,
     build: U({ squads: ['sword'] }), news: 'New: Barracks. Squads hold the roads for you.' },
-  { id: 3,  name: 'Warlord Grub',     biome: 'meadow', roads: [0, 1],       roadFrom: [0, 0],       waves: 9, hard: 1.15,  pool: { grunt: 0, runner: 0, brute: 2, shield: 2 }, boss: 'warlord', bend: -6, mirror: -1,
+  { id: 3,  name: 'Warlord Grub',     biome: 'meadow', map: 'rampart', roads: [0, 1],       roadFrom: [0, 0],       waves: 9, hard: 1.15,  pool: { grunt: 0, runner: 0, brute: 2, shield: 2 }, boss: 'warlord', mirror: 1,
     build: U({ squads: ['sword'], branches: ['archer', 'cannon'], expand: true, smith: true }), news: 'New: Cannon Tower, Smithy and Great Mine.' },
-  { id: 4,  name: 'Stone Throwers',   biome: 'autumn', roads: [0, 1],       roadFrom: [0, 0],       waves: 9, hard: 1.2,  pool: { grunt: 0, runner: 0, slinger: 1, shield: 2, brute: 3 }, bend: 7, mirror: 1,
+  { id: 4,  name: 'Stone Throwers',   biome: 'autumn', map: 'river', roads: [0, 1],       roadFrom: [0, 0],       waves: 9, hard: 1.2,  pool: { grunt: 0, runner: 0, slinger: 1, shield: 2, brute: 3 }, mirror: 1,
     build: U({ squads: ['sword', 'bow'], branches: ['archer', 'cannon'], expand: true, smith: true }), news: 'New: Archery Range. Bowmen fight behind your swords.' },
-  { id: 5,  name: 'Powder Trail',     biome: 'autumn', roads: [0, 1],       roadFrom: [0, 0],       waves: 10, hard: 1.25,  pool: { grunt: 0, runner: 0, bomber: 1, slinger: 2, shield: 3, brute: 3 }, bend: -4, mirror: -1,
+  { id: 5,  name: 'Powder Trail',     biome: 'autumn', map: 'ring', roads: [0, 1],       roadFrom: [0, 0],       waves: 10, hard: 1.25,  pool: { grunt: 0, runner: 0, bomber: 1, slinger: 2, shield: 3, brute: 3 }, mirror: 1,
     build: U({ squads: ['sword', 'bow'], branches: ['frost', 'cannon'], expand: true, smith: true }), magic: { from: 2, els: ['fire'], towers: ['fire', 'water'], only: [0], share: 0.45, spin: 0 }, news: 'New: fire monsters on one side. Pick your wizard with care.' },
-  { id: 6,  name: 'The Iron Baron',   biome: 'autumn', roads: [0, 1, 2],    roadFrom: [0, 0, 3],    waves: 10, hard: 1.1,  pool: { grunt: 0, shield: 0, rider: 2, bomber: 2, slinger: 3, brute: 3 }, boss: 'baron', bend: 3, mirror: 1,
+  { id: 6,  name: 'The Iron Baron',   biome: 'autumn', map: 'cross', turn: 1, roads: [0, 1, 2],    roadFrom: [0, 0, 3],    waves: 10, hard: 1.1,  pool: { grunt: 0, shield: 0, rider: 2, bomber: 2, slinger: 3, brute: 3 }, boss: 'baron', bend: 3, mirror: 1,
     build: U({ squads: ['sword', 'bow'], branches: ['cannon', 'frost', 'archer'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water'], share: 0.45 }, news: 'New: water monsters. Each side brings its own element.' },
-  { id: 7,  name: 'Wings Over Sand',  biome: 'desert', roads: [0, 1, 2],    roadFrom: [0, 0, 2],    waves: 11, hard: 1.45,  pool: { grunt: 0, runner: 0, glider: 1, rider: 2, shield: 2, brute: 3 }, bend: -7, mirror: -1,
+  { id: 7,  name: 'Wings Over Sand',  biome: 'desert', map: 'canyon', roads: [0, 1, 2],    roadFrom: [0, 0, 2],    waves: 11, hard: 1.23,  pool: { grunt: 0, runner: 0, glider: 1, rider: 2, shield: 2, brute: 3 }, mirror: 1,
     build: U({ squads: ['sword', 'bow'], branches: ['ballista', 'archer', 'cannon'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water'], hold: 4, share: 0.45 }, news: 'New: Ballista. And the elements change sides on you.' },
-  { id: 8,  name: 'Drums at Dusk',    biome: 'desert', roads: [0, 1, 2],    roadFrom: [0, 0, 1],    waves: 11, hard: 1.4,  pool: { grunt: 0, runner: 0, shaman: 1, slinger: 1, rider: 3, brute: 3, bomber: 4 }, bend: 6, mirror: 1,
+  { id: 8,  name: 'Drums at Dusk',    biome: 'desert', map: 'ridge', turn: 1, roads: [0, 1, 2],    roadFrom: [0, 0, 1],    waves: 11, hard: 1,  pool: { grunt: 0, runner: 0, shaman: 1, slinger: 1, rider: 3, brute: 3, bomber: 4 }, mirror: 1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['ballista', 'frost', 'cannon'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water', 'thorn'], share: 0.45 }, news: 'New: Stable, and thorn monsters that heal themselves.' },
-  { id: 9,  name: 'Dune Khan',        biome: 'desert', roads: [0, 1, 2],    roadFrom: [0, 0, 0],    waves: 12, hard: 1.12,  pool: { grunt: 0, shield: 0, ram: 2, glider: 2, rider: 2, shaman: 4, brute: 3 }, boss: 'khan', bend: 0, mirror: -1,
+  { id: 9,  name: 'Dune Khan',        biome: 'desert', map: 'rampart', roads: [0, 1, 2],    roadFrom: [0, 0, 0],    waves: 12, hard: 1.02,  pool: { grunt: 0, shield: 0, ram: 2, glider: 2, rider: 2, shaman: 4, brute: 3 }, boss: 'khan', mirror: -1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['cannon', 'ballista', 'archer'], expand: true, smith: true }), magic: { from: 2, els: ['fire', 'water', 'thorn'], hold: 4, share: 0.4 }, breakers: { from: 3, every: 3, n: 1 }, news: 'New: wallbreakers. Only you can stop them.' },
-  { id: 10, name: 'Cold Hands',       biome: 'snow',   roads: [0, 1, 2],    roadFrom: [0, 0, 1],    waves: 12, hard: 1.35,  pool: { grunt: 0, runner: 0, hexer: 1, shield: 2, glider: 3, bomber: 3, brute: 2, rider: 4 }, bend: 5, mirror: 1,
+  { id: 10, name: 'Cold Hands',       biome: 'snow',   map: 'river', turn: 2, roads: [0, 1, 2],    roadFrom: [0, 0, 1],    waves: 12, hard: 0.92,  pool: { grunt: 0, runner: 0, hexer: 1, shield: 2, glider: 3, bomber: 3, brute: 2, rider: 4 }, mirror: -1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['storm', 'frost', 'ballista'], expand: true, smith: true }), magic: { from: 1, els: ['storm', 'fire', 'water', 'thorn'], hold: 5, share: 0.45 }, news: 'New: storm monsters, and a Storm Spire to go with them.' },
-  { id: 11, name: 'Four Gates',       biome: 'snow',   roads: [0, 1, 2, 3], roadFrom: [0, 0, 2, 5], waves: 13, hard: 0.92, pool: { grunt: 0, runner: 0, rider: 1, slinger: 1, ram: 3, shaman: 3, glider: 3, hexer: 5, brute: 2, shield: 2 }, bend: -5, mirror: -1,
+  { id: 11, name: 'Four Gates',       biome: 'snow',   map: 'ring', turn: 1, roads: [0, 1, 2, 3], roadFrom: [0, 0, 2, 5], waves: 13, hard: 0.97, pool: { grunt: 0, runner: 0, rider: 1, slinger: 1, ram: 3, shaman: 3, glider: 3, hexer: 5, brute: 2, shield: 2 }, mirror: -1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['storm', 'cannon', 'ballista'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water', 'thorn', 'storm'], hold: 4, share: 0.45 }, breakers: { from: 5, every: 3, n: 1 }, news: 'They come from every side, wallbreakers too.' },
-  { id: 12, name: 'The Hollow King',  biome: 'snow',   roads: [0, 1, 2, 3], roadFrom: [0, 0, 1, 4], waves: 14, hard: 0.92, pool: { grunt: 0, shield: 0, rider: 1, bomber: 2, glider: 2, shaman: 3, ram: 3, hexer: 4, brute: 1, slinger: 1 }, boss: 'king', bend: 2, mirror: 1,
+  { id: 12, name: 'The Hollow King',  biome: 'snow',   map: 'cross', turn: 2, roads: [0, 1, 2, 3], roadFrom: [0, 0, 1, 4], waves: 14, hard: 0.92, pool: { grunt: 0, shield: 0, rider: 1, bomber: 2, glider: 2, shaman: 3, ram: 3, hexer: 4, brute: 1, slinger: 1 }, boss: 'king', bend: 2, mirror: 1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['storm', 'cannon', 'frost', 'ballista'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water', 'thorn', 'storm'], hold: 4, share: 0.45 }, breakers: { from: 4, every: 4, n: 1 }, news: 'Everything they have left.' },
-  { id: 13, name: 'Bubbling Pots',    biome: 'fen',    roads: [0, 1, 2],    roadFrom: [0, 0, 1],    waves: 12, hard: 0.95, pool: { grunt: 0, runner: 0, shield: 1, bomber: 2, slinger: 2, rider: 3 }, bend: -3, mirror: -1,
+  { id: 13, name: 'Bubbling Pots',    biome: 'fen',    map: 'river', roads: [0, 1, 2],    roadFrom: [0, 0, 1],    waves: 12, hard: 0.5, pool: { grunt: 0, runner: 0, shield: 1, bomber: 2, slinger: 2, rider: 3 }, mirror: -1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['cannon', 'ballista', 'archer'], expand: true, smith: true }), magic: { from: 1, els: ['alchemy', 'fire', 'water'], hold: 4, share: 0.6 }, news: 'New: alchemy monsters. They split when they burst.' },
-  { id: 14, name: 'Strange Weather',  biome: 'fen',    roads: [0, 1, 3],    roadFrom: [0, 0, 1],    waves: 12, hard: 0.95, pool: { grunt: 0, runner: 0, glider: 1, slinger: 1, shaman: 3, hexer: 4, brute: 2 }, bend: 7, mirror: 1,
+  { id: 14, name: 'Strange Weather',  biome: 'fen',    map: 'ridge', turn: 2, roads: [0, 1, 3],    roadFrom: [0, 0, 1],    waves: 12, hard: 0.54, pool: { grunt: 0, runner: 0, glider: 1, slinger: 1, shaman: 3, hexer: 4, brute: 2 }, mirror: 1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['storm', 'ballista', 'cannon'], expand: true, smith: true }), magic: { from: 1, els: ['water', 'thorn', 'storm', 'alchemy'], hold: 3, share: 0.6 }, breakers: { from: 3, every: 3, n: 1 }, news: 'No fire here. Find another way to burn the thorns.' },
-  { id: 15, name: 'The Chimera',      biome: 'fen',    roads: [0, 1, 2],    roadFrom: [0, 0, 0],    waves: 13, hard: 0.9, pool: { grunt: 0, shield: 0, rider: 1, bomber: 2, ram: 4, shaman: 4 }, boss: 'chimera', bend: 3, mirror: -1,
+  { id: 15, name: 'The Chimera',      biome: 'fen',    map: 'rampart', turn: 2, roads: [0, 1, 2],    roadFrom: [0, 0, 0],    waves: 13, hard: 0.72, pool: { grunt: 0, shield: 0, rider: 1, bomber: 2, ram: 4, shaman: 4 }, boss: 'chimera', mirror: 1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['cannon', 'frost', 'ballista', 'archer'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water', 'thorn', 'alchemy'], hold: 3, mix: 7, share: 0.6 }, news: 'From wave 8, every side sends two elements at once.' },
-  { id: 16, name: 'Cinder Road',      biome: 'ember',  roads: [0, 1, 2],    roadFrom: [0, 0, 0],    waves: 13, hard: 0.84, pool: { grunt: 0, runner: 0, brute: 1, bomber: 1, rider: 2, ram: 4 }, bend: -7, mirror: 1,
+  { id: 16, name: 'Cinder Road',      biome: 'ember',  map: 'canyon', roads: [0, 1, 2],    roadFrom: [0, 0, 0],    waves: 13, hard: 0.45, pool: { grunt: 0, runner: 0, brute: 1, bomber: 1, rider: 2, ram: 4 }, mirror: -1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['cannon', 'storm', 'frost', 'ballista'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'alchemy', 'storm', 'water', 'thorn'], hold: 3, mix: 7, share: 0.65 }, breakers: { from: 2, every: 3, n: 2 }, news: 'All five elements, and wallbreakers in pairs.' },
-  { id: 17, name: 'Five Winds',       biome: 'ember',  roads: [0, 1, 2, 3], roadFrom: [0, 0, 3, 6], waves: 14, hard: 0.62, pool: { grunt: 0, shield: 0, glider: 1, rider: 2, hexer: 4, shaman: 3 }, bend: 5, mirror: -1,
+  { id: 17, name: 'Five Winds',       biome: 'ember',  map: 'ring', turn: 3, roads: [0, 1, 2, 3], roadFrom: [0, 0, 3, 6], waves: 14, hard: 0.42, pool: { grunt: 0, shield: 0, glider: 1, rider: 2, hexer: 4, shaman: 3 }, mirror: -1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['storm', 'ballista', 'cannon', 'frost'], expand: true, smith: true }), magic: { from: 1, els: ['water', 'storm', 'thorn', 'fire', 'alchemy'], hold: 3, mix: 9, share: 0.55 }, news: 'Four sides, five elements, and they change every three waves.' },
-  { id: 18, name: 'Archon of Five',   biome: 'ember',  roads: [0, 1, 2, 3], roadFrom: [0, 0, 3, 7], waves: 15, hard: 0.62, pool: { grunt: 0, shield: 0, rider: 1, bomber: 2, glider: 3, ram: 4, hexer: 5, shaman: 4 }, boss: 'archon', bend: -2, mirror: 1,
+  { id: 18, name: 'Archon of Five',   biome: 'ember',  map: 'cross', turn: 3, roads: [0, 1, 2, 3], roadFrom: [0, 0, 3, 7], waves: 15, hard: 0.62, pool: { grunt: 0, shield: 0, rider: 1, bomber: 2, glider: 3, ram: 4, hexer: 5, shaman: 4 }, boss: 'archon', bend: -2, mirror: 1,
     build: U({ squads: ['sword', 'bow', 'cav'], branches: ['storm', 'cannon', 'frost', 'ballista'], expand: true, smith: true }), magic: { from: 1, els: ['fire', 'water', 'thorn', 'storm', 'alchemy'], hold: 3, mix: 9, share: 0.65 }, breakers: { from: 5, every: 4, n: 1 }, news: 'The one who taught them all.' },
 ];
 export const ENDLESS = {
-  id: 99, name: 'Endless Siege', biome: 'meadow', roads: [0, 1, 2], roadFrom: [0, 1, 5], waves: Infinity, endless: true, bend: 4, mirror: 1,
+  id: 99, name: 'Endless Siege', biome: 'meadow', map: 'canyon', turn: 1, roads: [0, 1, 2], roadFrom: [0, 1, 5], waves: Infinity, endless: true, mirror: 1,
   pool: { grunt: 0, brute: 2, runner: 2, shield: 4, slinger: 5, bomber: 6, rider: 7, glider: 9, shaman: 10, ram: 12, hexer: 14 },
   build: U({ squads: ['sword', 'bow', 'cav'], branches: ['cannon', 'frost', 'ballista', 'storm'], expand: true, smith: true }),
   magic: { from: 3, els: ['fire', 'water', 'thorn', 'storm', 'alchemy'], at: [3, 3, 8, 12, 16], hold: 2, mix: 20, share: 0.4 },

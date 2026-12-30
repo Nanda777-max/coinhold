@@ -337,7 +337,7 @@ function hut(g, w, d, wall, roofH, emblem) {
   const on = (fn) => fn((u, v, ww, hh, rot = 0, c = '#f7dfe0') => {
     for (const s of [-1, 1]) { const mx = s * ((w + 1) / 4 + u * Math.cos(a)), my = wall - 0.12 + roofH / 2 - u * Math.sin(a) + 0.12; g.box(ww, 0.06, hh, c, mx, my, v, { rz: -s * a, ry: rot * s, order: 'ZYX', lo: 1 }); }
   });
-  on(emblem);
+  if (emblem) on(emblem);
 }
 const EMBLEMS = {
   sword: (q) => { q(0, 0, 1.15, 0.2, 0.78); q(0, 0, 1.15, 0.2, -0.78); q(0.32, 0.32, 0.4, 0.13, -0.78); q(0.32, -0.32, 0.4, 0.13, 0.78); },
@@ -366,6 +366,13 @@ export const BUILD = {
     for (const s of [-1, 1]) { g.box(0.14, 1.0, 0.14, WOOD2, s * 2.5, 0.6, 1.5); g.box(0.14, 1.0, 0.14, WOOD2, s * 2.5, 0.6, 0.4); for (let i = 0; i < 4; i++) g.box(1.15, 0.09, 0.4, WOODL, s * 2.15, 1.15, 0.35 + i * 0.42, { rz: -s * 0.22, vary: 0.1 }); }
     g.box(0.1, 1.5, 0.1, WOOD2, 0, 4.9, -0.9); g.box(0.05, 0.5, 0.85, BLUE, 0, 5.35, -0.42, { lo: 0.9 }); g.ball(0.11, GOLD, 0, 5.7, -0.9);
     g.cyl(0.32, 0.28, 0.5, '#2c2730', 2.6, 0.5, -1.1); g.cyl(0.26, 0.26, 0.4, WOOD, -2.6, 0.45, -1.2, { top: WOODL }); g.cyl(0.24, 0.24, 0.36, WOOD2, -2.2, 0.42, -1.75, { top: WOODL });
+  },
+  home(g, i) { // village cottage
+    hut(g, 2.1, 1.9, 0.8, 0.95, null);
+    g.box(0.36, 1.1, 0.36, '#8f8794', i % 2 ? 0.6 : -0.6, 1.75, -0.4, { lo: 0.7, top: '#3a3036' });
+    if (i % 3 === 0) for (let k = 0; k < 3; k++) g.box(1.3, 0.12, 0.26, '#7a5a3a', 2.0, 0.06, -0.5 + k * 0.5, { top: '#6fae4a' });
+    else if (i % 3 === 1) { g.ball(0.4, '#ffd04a', -1.55, 0.3, 0.9, { d: 0, jitter: 0.1 }); g.ball(0.34, '#ffc12e', -1.75, 0.26, 0.3, { d: 0, jitter: 0.1 }); }
+    else { g.cyl(0.24, 0.26, 0.5, WOOD, 1.5, 0.25, 0.8, { top: WOODL }); g.cyl(0.22, 0.24, 0.44, WOOD2, 1.65, 0.22, 0.3, { top: WOODL }); }
   },
   sword(g) { hut(g, 2.5, 2.3, 0.95, 1.25, EMBLEMS.sword); },
   bow(g) { hut(g, 2.4, 2.4, 0.95, 1.15, EMBLEMS.bow); g.cyl(0.5, 0.5, 0.12, WHITE, -2.0, 0.85, 1.3, { rx: Math.PI / 2 - 0.2, n: 12 }); g.cyl(0.32, 0.32, 0.14, RED, -2.0, 0.85, 1.31, { rx: Math.PI / 2 - 0.2, n: 12 }); g.cyl(0.13, 0.13, 0.16, WHITE, -2.0, 0.85, 1.32, { rx: Math.PI / 2 - 0.2 }); g.box(0.1, 0.9, 0.1, WOOD, -2.0, 0.4, 1.15); },
@@ -518,4 +525,31 @@ export function cliff(g, B, r) {
     const a = (i / n) * 6.28 + g.r(), q = i ? r * 0.55 : 0, h = i ? 3 + g.r() * 5 : 7 + g.r() * 5, w = i ? r * (0.75 + g.r() * 0.4) : r * 1.35;
     g.box(w, h, w * (0.8 + g.r() * 0.4), B.rock, Math.cos(a) * q, h / 2 - 0.4, Math.sin(a) * q, { jitter: 0.24, ry: g.r() * 1.2, lo: 0.7, top: B.rockTop, vary: 0.05 });
   }
+}
+export function ridge(g, B, pts, r) { // a low wall of rocks along a line, flat enough on top to run over
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 1.9)), ry = -Math.atan2(bz - az, bx - ax);
+    for (let k = 0; k <= n; k++) {
+      if (k === n && i < pts.length - 2) break; // the next stretch starts here
+      const t = k / n, end = (i === 0 && k === 0) || k === n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, h = (end ? 1.1 : 1.7) + g.r() * 0.55, s = (g.r() - 0.5) * 0.5;
+      g.box(2.3, h, r * 1.5, B.rock, x + s, h / 2 - 0.15, z - s, { ry: ry + (g.r() - 0.5) * 0.35, jitter: 0.2, lo: 0.62, top: B.rockTop, vary: 0.06 });
+      for (const q of [-1, 1]) if (g.r() < 0.75) { const w = 0.8 + g.r() * 0.7, y = 0.55 + g.r() * 0.6; g.box(w * 1.3, y, w, B.rock, x + Math.sin(ry) * q * r * 0.8, y / 2 - 0.1, z + Math.cos(ry) * q * r * 0.8, { ry: g.r() * 3, jitter: 0.24, lo: 0.6, top: B.rockTop, vary: 0.06 }); }
+    }
+  }
+}
+export function bridge(g, road, from, to) {
+  const n = Math.max(2, Math.round((to - from) / 0.46)), p = {}, step = (to - from) / n;
+  for (let i = 0; i <= n; i++) {
+    road.at(from + i * step, p); const ry = -Math.atan2(p.dz, p.dx);
+    g.box(step - 0.05, 0.1, 4.1, WOOD, p.x, 0.02, p.z, { ry, vary: 0.12, top: i % 2 ? WOODL : '#a8725c' });
+    for (const s of [-2, 2]) {
+      const x = p.x - p.dz * s, z = p.z + p.dx * s;
+      if (i % 3 === 0 || i === n) { g.cyl(0.13, 0.15, 0.85, WOOD2, x, 0.4, z, { n: 6, lo: 0.65 }); g.cone(0.15, 0.2, '#dba68b', x, 0.92, z, { n: 6 }); }
+      if (i < n) g.box(step + 0.06, 0.1, 0.1, WOODL, x + (p.dx * step) / 2, 0.62, z + (p.dz * step) / 2, { ry });
+    }
+  }
+}
+export function homePlot(g) { // corner fences where a cottage will stand
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const x = sx * 1.35, z = sz * 1.2; g.cyl(0.09, 0.1, 0.45, WOOD2, x, 0.22, z, { n: 6 }); g.box(0.75, 0.09, 0.09, WOODL, x - sx * 0.38, 0.28, z); g.box(0.09, 0.09, 0.75, WOODL, x, 0.28, z - sz * 0.38); }
+  g.box(0.9, 0.14, 0.4, WOOD, 0.1, 0.07, 0.1, { ry: 0.4, top: WOODL }); g.box(0.4, 0.2, 0.4, '#a79eb4', -0.55, 0.1, -0.4, { jitter: 0.1 });
 }

@@ -12,7 +12,7 @@ Then open http://localhost:5230. There is nothing to install and no build step.
 - **Build:** stand on a pad to pay for it. Part payments are kept.
 - **Recruit:** build the Recruit Camp, then stand in its circle. Up to five archers join you and shoot while you walk.
 - **Lend:** stand still by an archer post to send your archers up, one at a time. Go back to the camp for more.
-- **Man your towers:** archer posts come with an archer. Every other tower does nothing until one person is up there. Walk near it and a follower climbs up. If you have none with you, the camp sends a recruit, who needs time to walk there.
+- **Man your towers:** archer posts come with an archer. Every other tower does nothing until one person is up there. Walk near it and a follower climbs up. If you have none with you, the camp sends a recruit, who needs time to walk there. The Standing orders upgrade in the armory makes the camp fill free places on archer posts too.
 - **Pick your magic:** from level 5, elemental monsters arrive. Each road has a wizard site with a badge that says what that side sends now and next, with a countdown between waves. Every tile shows what its wizard beats, so match the tile to the badge. The right wizard does double damage. The wrong one heals the monster and makes it grow.
 - **Change it in time:** when a side turns to another element, finish the last monsters of the old one, then stand on the tile that beats the new one. The tower keeps its level. Level 7 walks you through the first change.
 - **Manual:** the book button or M shows what hurts and what feeds each element.
@@ -33,13 +33,14 @@ Frost Towers count as water and Storm Spires as storm. Arrows, swords and cannon
 
 ## What is in it
 
+- Six maps: a crossroads, a long bend behind a ridge, a village behind one straight wall, a river with bridges, twin gulches and a ring road with a single gate. Levels flip and turn them, and no two levels in a row share one.
 - 18 levels in six lands, with a boss every third level, plus an endless siege that opens after level 3.
 - 11 raider types, 11 elemental monsters, wallbreakers and 6 bosses, introduced a few at a time. Two of the bosses change element as they fight.
 - Five element towers with three tiers each: Fire Wizard, Water Wizard, Thorn Druid, Storm Caller and Alchemist.
 - Archer towers that branch into cannon, frost, ballista and storm towers.
 - A recruit camp with three ranks of archers, who follow the hero or crew the archer posts.
 - Swordsmen, archers and cavalry, each with upgrades.
-- Six hero weapons and six permanent kingdom upgrades, bought with crowns.
+- Six hero weapons and seven permanent kingdom upgrades, bought with crowns.
 
 Progress is saved in the browser's local storage.
 
@@ -49,7 +50,8 @@ Progress is saved in the browser's local storage.
 | --- | --- |
 | `src/data.js` | All numbers and names: raiders, towers, squads, weapons, levels, tuning |
 | `src/elements.js` | Which magic beats or feeds which monster, and what each side sends |
-| `src/layout.js` | Roads, walls, gates and pad positions for each level |
+| `src/maps.js` | The six maps: roads, walls, rocks, water and where everything can be built |
+| `src/layout.js` | Turns a map into the roads, gates and pads of one level |
 | `src/sim.js` | The game itself. No drawing, so it also runs in Node |
 | `src/bot.js` | A simple player for the title screen and balance runs |
 | `src/render/` | Three.js models, pads and camera |

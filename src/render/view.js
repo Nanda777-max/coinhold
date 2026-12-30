@@ -1,11 +1,11 @@
 // Draws a Game. Reads its state every frame and reacts to its events.
 import * as THREE from 'three';
 import { Geo, seeded } from './geo.js';
-import { UNITS, BUILD, heroModel, treeModel, towerBody, towerHead, wallPiece, wallRubble, gateLeaf, gatePost, cliff, TOWER_TOP } from './models.js';
+import { UNITS, BUILD, heroModel, treeModel, towerBody, towerHead, wallPiece, wallRubble, gateLeaf, gatePost, cliff, ridge, bridge, homePlot, TOWER_TOP } from './models.js';
 import { drawPad } from './pads.js';
 import { BIOMES } from '../data.js';
 import { ELEMENTS } from '../elements.js';
-import { GATE_W } from '../layout.js';
+import { GATE_W, lineDist } from '../layout.js';
 
 const PITCH = (53 * Math.PI) / 180, FOV = 32;
 const mat = new THREE.Matrix4(), quat = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), vec = new THREE.Vector3(), scl = new THREE.Vector3(), col = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
@@ -149,6 +149,7 @@ export class View {
     sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -44; sc.right = sc.top = 44; sc.near = 10; sc.far = 130; sun.shadow.normalBias = 0.05; sun.shadow.bias = -0.0004;
     scene.add(sun, sun.target); this.sunAt = null;
 
+    this.flow = null;
     this.makeGround(biome); this.makeDecor(biome);
     this.batches = {};
     const cap = { grunt: 170, sword: 90, knight: 60, bow: 90, archer: 60, cav: 30, runner: 90, miner: 16, tower: 60, cinder: 80, drip: 80, sprig: 80, wisp: 80, ooze: 80, blob: 120 };
@@ -165,6 +166,7 @@ export class View {
     this.barB = new Bits(scene, plane, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false }), 400, { order: 20 });
     const sign = (map) => new Bits(scene, plane, new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, fog: false }), 60, { order: 21 });
     this.upB = sign(this.tex.up); this.hitB = sign(this.tex.hit);
+    this.flowB = new Bits(scene, plane, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false }), 80);
     this.aimB = new Bits(scene, plane, new THREE.MeshBasicMaterial({ map: this.tex.aim, transparent: true, depthWrite: false, depthTest: true, fog: false }), 8, { order: 3 });
     this.streakB = new Bits(scene, new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ ...add }), 400, { order: 5 });
     this.lumpB = new Bits(scene, new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshLambertMaterial({ flatShading: true }), 700, { shadow: true });
@@ -207,27 +209,41 @@ export class View {
     });
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 16); tex.anisotropy = 4;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshLambertMaterial({ map: tex })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; this.scene.add(ground);
-    const ribbon = (road, half, y, color, seed) => {
+    const ribbon = (road, half, y, color, seed, glow) => {
       const q = seeded(seed), pos = [], idx = [], n = road.pts.length;
       const wob = (o) => { let v = 0; return (i) => { if (i % 2 === 0) v = (q() - 0.5) * 0.3; return half + v + Math.sin(i * 0.16 + o) * 0.1; }; };
       const L = wob(0), R = wob(2);
       for (let i = 0; i < n; i++) { const p = road.at(i * road.step), l = L(i), rr = R(i); pos.push(p.x - p.dz * l, y, p.z + p.dx * l, p.x + p.dz * rr, y, p.z - p.dx * rr); if (i) { const a = i * 2; idx.push(a - 2, a, a - 1, a - 1, a, a + 1); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide })); m.receiveShadow = true; this.scene.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, emissive: glow ? color : '#000000', emissiveIntensity: glow || 0 })); m.receiveShadow = true; this.scene.add(m);
     };
     const blob = (x, z, rad, y, color, seed) => {
       const q = seeded(seed), s = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const a = (i / 40) * 6.283, k = i === 40 ? 0 : i, w = rad * (1 + Math.sin(k * 1.9 + seed) * 0.04 + (i % 40 ? (q() - 0.5) * 0.07 : 0)); i ? s.lineTo(Math.cos(a) * w, Math.sin(a) * w) : s.moveTo(w, 0); }
       const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshLambertMaterial({ color })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; this.scene.add(m);
     };
+    const W = G.layout.water;
+    if (W) { ribbon(W.road, W.w + 0.75, 0.008, B.roadEdge, 51); ribbon(W.road, W.w + 0.2, 0.012, B.foam, 52, 0.25); ribbon(W.road, W.w - 0.12, 0.016, B.water, 53, 0.12); }
+    G.layout.paths.forEach((p, i) => { ribbon(p, 0.85, 0.014, B.roadEdge, 61 + i); for (const [x, z] of [p.pts[0], p.pts[p.pts.length - 1]]) blob(x, z, 0.95, 0.015, B.roadEdge, 71 + i); });
     G.roads.forEach((road, i) => { ribbon(road, 1.92, 0.02, B.roadEdge, 31 + i); ribbon(road, 1.72, 0.045, B.road, 31 + i); });
     blob(0, 0, 4.15, 0.021, B.roadEdge, 5); blob(0, 0, 3.95, 0.046, B.road, 5);
   }
 
   makeDecor(biome) {
-    const g = this.g, B = this.B, r = seeded(g.level.id * 91 + 5), lay = g.layout, m = lay.mirror;
+    const g = this.g, B = this.B, r = seeded(g.level.id * 91 + 5), lay = g.layout;
     const rock = new Geo(9); for (const c of lay.cliffs) { const one = new Geo(Math.round(c.x * 7 + c.z * 13) + 999); cliff(one, B, c.r); for (let i = 0; i < one.pos.length; i += 3) { rock.pos.push(one.pos[i] + c.x, one.pos[i + 1], one.pos[i + 2] + c.z); } rock.col.push(...one.col); }
     const rm = this.mesh(rock, 0, 0); rm.name = 'cliffs';
+    if (lay.ridges.length) { const q = new Geo(g.level.id + 70); for (const e of lay.ridges) ridge(q, B, e.pts, e.r); this.mesh(q, 0, 0).name = 'ridges'; }
+    if (lay.water) { // planks and rails wherever a road crosses the river
+      const q = new Geo(33), W = lay.water;
+      for (const road of g.roads) { let from = null; for (let s = 0; s <= road.len; s += 0.25) { const p = road.at(s, {}), wet = W.road.nearest(p.x, p.z).d < W.w + 0.7; if (wet && from === null) from = s; else if (!wet && from !== null) { bridge(q, road, from, s); from = null; } } }
+      if (q.pos.length) this.mesh(q, 0, 0).name = 'bridges';
+      const fr = seeded(8); this.flow = Array.from({ length: 70 }, () => [fr() * W.road.len, (fr() * 2 - 1) * (W.w - 0.6), 0.7 + fr() * 0.8]);
+    }
+    this.homes = g.homes.map((h, i) => { const q = new Geo(i + 80); homePlot(q); return this.mesh(q, h.x, h.z); });
     const free = (x, z, pad) => {
+      if (lay.water && lay.water.road.nearest(x, z).d < lay.water.w + 1 + pad) return false;
+      if (lay.ridges.some((q) => lineDist(x, z, q.pts) < q.r + 0.8 + pad)) return false;
+      if (g.homes.some((h) => Math.hypot(h.x - x, h.z - z) < 2.4 + pad) || lay.paths.some((q) => q.nearest(x, z).d < 1.2 + pad)) return false;
       if (lay.cliffs.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1)) return false;
       if (Math.hypot(x, z) < 6) return false;
       if (g.roads.some((q) => q.nearest(x, z).d < 2.4 + pad)) return false;
@@ -248,7 +264,6 @@ export class View {
     inst(new Geo(5).ball(0.5, B.rock, 0, 0.2, 0, { d: 0, ky: 0.7, kx: 1.3, jitter: 0.15, top: B.rockTop }), rocks);
     const tufts = []; for (let i = 0; i < 420; i++) { const x = (r() - 0.5) * 100, z = (r() - 0.5) * 100; if (free(x, z, -0.6)) tufts.push([x, z, 0.6 + r() * 0.7, r() * 6]); }
     const t = new Geo(6); for (const [x, a] of [[-0.12, 0.35], [0, 0], [0.12, -0.35]]) t.cone(0.06, 0.34, B.blotch, x, 0.14, 0, { rz: a, n: 3, lo: 0.85 }); inst(t, tufts);
-    this.m = m;
   }
 
   // ------------------------------------------------------------ buildings
@@ -318,6 +333,7 @@ export class View {
     const g = this.g, h = g.hero;
     switch (e.type) {
       case 'pad': this.addPad(e.pad); if (e.pad.act.t === 'tower') this.buildWalls(); break;
+      case 'home': { const i = g.homes.indexOf(e.home), old = this.homes[i], q = new Geo(i + 90); BUILD.home(q, i); this.scene.remove(old); old.geometry.dispose(); const m = this.homes[i] = this.mesh(q, e.home.x, e.home.z); m.rotation.y = [0.3, -0.4, 0.1, -0.2][i % 4]; this.pops.push({ o: m, t: 0 }); this.puff(e.home.x, e.home.z, 10, 1.3); break; }
       case 'padGone': this.dropPad(e.pad.id); break;
       case 'walls': this.buildWalls(); break;
       case 'breaker': this.spark(e.x, 0.12, e.z, COL.red, 1, 7, 0.9, 'ring'); this.beam(e.x, e.z, 1.4); break;
@@ -397,7 +413,7 @@ export class View {
     let want = stage; const wide = this.cam.aspect; want = Math.max(want, (wide < 1 ? 21 : 28) / (2 * half * wide));
     if (idle) want *= 1.06;
     this.dist += (want - this.dist) * Math.min(1, dt * 1.6);
-    const tx = idle ? 6 * g.layout.mirror + Math.sin(t * 0.09) * 5 : h.x + h.vx * 0.16, tz = idle ? 5 + Math.cos(t * 0.11) * 3 : h.z + h.vz * 0.16;
+    const [ix, iz] = g.layout.fx([6, 5]), tx = idle ? ix + Math.sin(t * 0.09) * 5 : h.x + h.vx * 0.16, tz = idle ? iz + Math.cos(t * 0.11) * 3 : h.z + h.vz * 0.16;
     const k = 1 - Math.exp(-dt * (idle ? 1.2 : 7)); this.look.x += (tx - this.look.x) * k; this.look.z += (tz - this.look.z) * k;
     this.shake = Math.max(0, this.shake - dt * 1.6); const sh = this.calm ? 0 : this.shake * this.shake * 1.4;
     this.cam.position.set(this.look.x + (Math.random() - 0.5) * sh, Math.sin(PITCH) * this.dist, this.look.z + Math.cos(PITCH) * this.dist + (Math.random() - 0.5) * sh);
@@ -405,9 +421,9 @@ export class View {
     const qx = Math.round(this.look.x / 4) * 4, qz = Math.round(this.look.z / 4) * 4, key = qx * 1000 + qz;
     if (this.sunAt !== key) { this.sunAt = key; this.sun.target.position.set(qx, 0, qz - 3); this.sun.position.set(qx - 27, 60, qz - 12); this.sun.target.updateMatrixWorld(); }
 
-    this.drawUnits(dt, t); this.drawCoins(dt, t); this.drawShots(dt); this.drawFx(dt, t); this.drawBars(); this.drawGuide(t); this.animate(dt, t);
+    this.drawUnits(dt, t); this.drawCoins(dt, t); this.drawShots(dt); this.drawFx(dt, t); this.drawBars(); this.drawGuide(t); this.drawRiver(dt); this.animate(dt, t);
     for (const b of Object.values(this.batches)) b.flush();
-    for (const b of [this.coinB, this.glowB, this.starB, this.ringB, this.barB, this.upB, this.hitB, this.streakB, this.lumpB, this.arrowB, this.markB, this.aimB]) b.flush();
+    for (const b of [this.coinB, this.glowB, this.starB, this.ringB, this.barB, this.upB, this.hitB, this.streakB, this.lumpB, this.arrowB, this.markB, this.aimB, this.flowB]) b.flush();
     this.r.render(this.scene, this.cam);
   }
 
@@ -559,6 +575,16 @@ export class View {
     }
     const h = g.hero; if (h.down <= 0 && h.hp < h.maxHp - 1) this.bar(h.x, 0.35, h.z + 0.95, 1.5, h.hp / h.maxHp, ok(h.hp / h.maxHp), 0.16);
     if (g.hall.hp < g.hall.maxHp) { const f = g.hall.hp / g.hall.maxHp; this.bar(0, 6.1, 0, 4, f, ok(f), 0.34); }
+  }
+
+  drawRiver(dt) { // light streaks drifting downstream
+    if (!this.flow) return;
+    const R = this.g.layout.water.road, p = {}, tilt = new THREE.Quaternion(), c = lin(this.B.foam);
+    for (const f of this.flow) {
+      f[0] = (f[0] + f[2] * 1.5 * dt) % R.len; R.at(f[0], p);
+      tilt.setFromAxisAngle(UP, Math.atan2(-p.dz, p.dx)).multiply(FLAT);
+      this.flowB.put(p.x - p.dz * f[1], 0.019, p.z + p.dx * f[1], tilt, 1.5 * f[2], 0.13, 1, c[0], c[1], c[2]);
+    }
   }
 
   drawGuide(t) {
