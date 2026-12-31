@@ -48,7 +48,7 @@ Finishing the mission goal calls one last, bigger raid. Beating it wins the miss
 
 The choice in every mission: what you sell brings coins now, and what you keep makes the town stronger.
 
-- The hero carries up to 12 goods, in any mix, besides coins. Standing at a pile picks up, standing at a counter or machine puts down.
+- The hero carries up to 12 goods, in any mix, besides coins. Bags for 16 and 20 can be bought with crowns after missions 1 and 2. It stays one bag: a limit per good would take the choice away and grow with every new good. Standing at a pile picks up, standing at a counter or machine puts down.
 - A machine only uses what was carried or carted to it. In the pacing model, a sawmill that helped itself used up all the wood and nothing else could be built.
 - Counters keep a small reserve that sellers do not touch. Not in mission 1, where nothing takes goods back off a counter.
 - Meat stays on the ground until there is a stall with room for it, so it never blocks the bag.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Works } from '../src/works/works.js';
 import { WorksBot } from '../src/works/bot.js';
-import { MISSIONS, GOODS, WORKS } from '../src/works/data.js';
+import { BAGS, MISSIONS, GOODS, WORKS } from '../src/works/data.js';
 
 const make2 = (seed = 1, meta = {}) => new Works({ level: MISSIONS[1], seed, meta });
 const make = (seed = 1, meta = {}) => new Works({ level: MISSIONS[0], seed, meta });
@@ -30,11 +30,19 @@ test('every tile can be reached, and nothing in town overlaps', () => {
   }
 });
 
+test('a bigger bag holds more goods, all kinds together', () => {
+  assert.deepEqual(BAGS.map((b) => b.carry), [12, 16, 20]);
+  for (const [bag, { carry }] of BAGS.entries()) {
+    const g = new Works({ level: MISSIONS[0], seed: 1, meta: { weapon: 'bow', weapons: { bow: 1 }, works: { bag } } }), t = g.trees[0]; g.waveT = 500; g.hero.goods.meat = 5;
+    for (let i = 0; i < 30; i++) { t.n = 5; put(g, { x: t.x, z: t.z + 1 }); run(g, 0.5); } assert.equal(g.load, carry); assert.equal(g.hero.goods.wood, carry - 5);
+  }
+});
+
 test('the hero chops next to a tree until the bag is full, and the tree grows back', () => {
   const g = make(), t = g.trees[0]; put(g, { x: t.x, z: t.z + 1.2 });
   run(g, WORKS.chop * WORKS.tree + 0.3); assert.ok(g.hero.goods.wood >= WORKS.tree); assert.equal(t.n, 0);
   for (const q of g.trees) { put(g, { x: q.x, z: q.z + 1.2 }); run(g, 2.2); }
-  assert.equal(g.load, WORKS.carry);
+  assert.equal(g.load, BAGS[0].carry);
   run(g, WORKS.regrow * 1.3); assert.equal(t.n, WORKS.tree);
 });
 
@@ -118,7 +126,7 @@ test('doing nothing loses', () => { const g = make(1); run(g, 900, still, 1 / 20
 test('old saves get an empty chapter 2 and keep everything else', async () => {
   const box = { 'coinhold.v1': JSON.stringify({ stars: { 1: 3, 6: 2 }, crowns: 44, perks: { tower: 2 } }) };
   globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = v; } };
-  const S = await import('../src/save.js'), s = S.load(); assert.equal(s.crowns, 44); assert.equal(S.cleared(s), 6); assert.deepEqual(s.works, { stars: {}, towns: {} });
+  const S = await import('../src/save.js'), s = S.load(); assert.equal(s.crowns, 44); assert.equal(S.cleared(s), 6); assert.deepEqual(s.works, { stars: {}, towns: {}, bag: 0 });
   s.works.stars[1] = 2; S.store(s); assert.equal(S.load().works.stars[1], 2); assert.equal(S.cleared(S.load()), 6, 'chapter 2 stars do not open chapter 1 levels');
   box['coinhold.v1'] = JSON.stringify({ works: { stars: { 1: 3 }, town: { from: 1, done: ['WC'], coins: 12 } } });
   assert.deepEqual(S.load().works.towns[2], { from: 1, done: ['WC'], coins: 12 }, 'a town saved by the first version of mission 1 is kept');

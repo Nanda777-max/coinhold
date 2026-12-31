@@ -7,8 +7,11 @@ export const GOODS = {
   planks: { name: 'Planks', sell: 7 },
 };
 
+// The hero's bag: how many goods fit, in any mix and besides coins. One bag for all goods, so what to carry stays a choice.
+// after: the mission to win before it can be bought. cost: crowns, a little less than one win of that mission pays.
+export const BAGS = [{ carry: 12 }, { carry: 16, after: 1, cost: 30 }, { carry: 20, after: 2, cost: 60 }];
+
 export const WORKS = {
-  carry: 12,          // goods the hero can hold, besides coins
   chop: 0.4,          // seconds for one piece of wood
   safe: 2,            // chopping stops when an enemy is this much further away than the hero can shoot
   tree: 5,            // pieces in one tree

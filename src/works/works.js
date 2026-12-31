@@ -2,7 +2,7 @@
 // Like the base it draws nothing. The renderer reads the state and drains `events`.
 import { Game } from '../sim.js';
 import { ENEMIES, TUNE, PARTY_MAX } from '../data.js';
-import { GOODS, WORKS } from './data.js';
+import { GOODS, BAGS, WORKS } from './data.js';
 
 const hyp = Math.hypot;
 const REACH = 1.8, LOOT = 2.3, FRONT = 1.7; // how close to stand to a pile or tree, to pick up meat, and how far in front of a counter the hero serves
@@ -11,7 +11,7 @@ export class Works extends Game {
   constructor(o) {
     super(o);
     const { level, layout, hero } = this, F = level.town.forest;
-    this.isTown = true;
+    this.isTown = true; this.carry = BAGS[o.meta?.works?.bag || 0].carry;
     hero.coins += (level.coins || 0) - TUNE.startCoins(this.L);
     hero.goods = Object.fromEntries(Object.keys(GOODS).map((k) => [k, 0])); hero.move = 0; hero.chop = 0; hero.tree = null;
     this.counters = {}; this.folk = []; this.loot = []; this.jobs = []; this.yard = null;
@@ -34,7 +34,7 @@ export class Works extends Game {
     this.refreshPads();
   }
   get load() { return Object.values(this.hero.goods).reduce((a, n) => a + n, 0); }
-  get room() { return WORKS.carry - this.load; }
+  get room() { return this.carry - this.load; }
   takes(good) { if (good !== 'meat') return this.room > 0; const c = this.counters[good]; return this.room > 0 && !!c && this.hero.goods[good] < WORKS.stock - c.stock; } // what no stall can hold stays on the ground, so it never blocks the bag
   get calm() { return this.quiet && this.waveT > WORKS.horn && !this.over; }
   get goal() { return this.level.goal.sell || this.level.goal.planks; }
@@ -345,7 +345,7 @@ export class Works extends Game {
     const busy = (good) => this.calm && this.counters[good] && wants(this.counters[good]) > 0; // customers come before the bigger wood tiles
     const mill = this.mill, poor = open.some((p) => !p.good && p.prio < 6 && h.coins < p.cost - p.paid); // something worth selling planks for
     const y = this.yard?.pile, filling = (o, r) => o && o.n > 0 && this.room > 0 && D(o) < r; // still loading at this pile
-    const enough = (p) => { const n = G[p.good], left = p.cost - p.paid; return n >= Math.min(left, WORKS.carry) || (n >= 4 && this.room <= 0) || (p.act.t === 'bridge' && n >= 4 && !filling(mill.out, REACH + 0.5)); };
+    const enough = (p) => { const n = G[p.good], left = p.cost - p.paid; return n >= Math.min(left, this.carry) || (n >= 4 && this.room <= 0) || (p.act.t === 'bridge' && n >= 4 && !filling(mill.out, REACH + 0.5)); };
     const sell = (p) => p.act.t === 'bridge' && poor && busy('planks') && p.paid > 0;
     const can = open.filter((p) => !(p.good && p.prio > 6 && busy(p.good)) && !sell(p)).find((p) => (p.good ? enough(p) : h.coins >= p.cost - p.paid));
     if (can) return { k: 'pad', x: can.x, z: can.z, pad: can };
@@ -354,7 +354,7 @@ export class Works extends Game {
       const ready = counters.find((c) => !c.seller && c.q[0]?.st === 'wait' && c.stock >= c.q[0].want); if (ready) return at(ready);
       if (mill && !this.met && G.wood >= 4 && mill.in.n < 16 && !filling(y, REACH + 0.5) && (!h.tree || G.wood >= 8)) return { k: 'mill', x: mill.in.x, z: mill.in.z };
       const saving = (good) => open.some((p) => p.good === good && p.prio < 2); // do not sell what the sawmill still needs
-      const bring = counters.filter((c) => G[c.good] > 0 && (this.room <= 0 || !saving(c.good)) && c.stock < WORKS.stock - 4 && (this.room <= 0 || G[c.good] >= Math.min(WORKS.carry, Math.max(6, wants(c))) || (c.good === 'meat' && !this.loot.length))).sort((a, b) => wants(b) - wants(a))[0]; if (bring) return at(bring);
+      const bring = counters.filter((c) => G[c.good] > 0 && (this.room <= 0 || !saving(c.good)) && c.stock < WORKS.stock - 4 && (this.room <= 0 || G[c.good] >= Math.min(this.carry, Math.max(6, wants(c))) || (c.good === 'meat' && !this.loot.length))).sort((a, b) => wants(b) - wants(a))[0]; if (bring) return at(bring);
     }
     if (!mill && open.some((p) => p.act.t === 'saw') && this.calm && y && y.n >= 6 && this.room >= 6) return { k: 'yard', x: y.x, z: y.z }; // the sawmill is the first thing to build
     if (mill && !this.met && this.calm && this.room >= 6 && !this.coins.some((c) => D(c) < 7)) { // the bridge comes before coins and meat that lie far away

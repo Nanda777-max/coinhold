@@ -4,7 +4,7 @@ import { Game } from './sim.js';
 import { Bot } from './bot.js';
 import { Works } from './works/works.js';
 import { WorksBot } from './works/bot.js';
-import { MISSIONS, LATER, GOODS, WORKS, WORKS_UNLOCK } from './works/data.js';
+import { MISSIONS, LATER, GOODS, BAGS, WORKS, WORKS_UNLOCK } from './works/data.js';
 import { drawGood } from './render/pads.js';
 import { View } from './render/view.js';
 import { makePortraits } from './render/portraits.js';
@@ -44,7 +44,7 @@ function drawManual() {
   };
   const group = (title, list) => list.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="foes">${list.map(foe).join('')}</div>` : '';
   const row = (key, name, text) => `<div class="guide">${pic(key)}<div><b>${name}</b><p>${text}</p></div></div>`;
-  const town = `<h3>Chapter 2: The Works</h3><ul class="rules">${['Stand next to a tree to chop it. You can carry ' + WORKS.carry + ' goods at once, besides your coins. During a raid you can still chop, as long as no enemy is near.', 'Tiles that show a log are paid in wood, not coins.', 'Put goods on a stall and stand behind it to serve. A hired seller does this for you.', 'The bar over a customer shows how much patience is left.', 'Ten seconds before a raid the horn sounds. Customers go home and workers hide behind the hall.', 'The people camp never runs out. It trains a new person whenever fewer than ' + PARTY_MAX + ' are waiting there. Work places get the first ones.', 'The sawmill turns two wood into one plank. Bring the wood and take the planks yourself. One person works it.', 'A Packrat steals goods and runs for the woods. Shoot it and it drops everything.', 'Reach the goal of the mission and one last, bigger raid comes. Beat it to finish.'].map((t) => `<li>${t}</li>`).join('')}</ul><div class="foes">${['wolf', 'boar', 'packrat', 'bear'].map((k) => row(k, ENEMIES[k].name, ENEMIES[k].tip)).join('')}</div>`;
+  const town = `<h3>Chapter 2: The Works</h3><ul class="rules">${['Stand next to a tree to chop it. You can carry ' + BAGS[save.works.bag].carry + ' goods at once, besides your coins. The armory sells bigger bags once you have won a mission. During a raid you can still chop, as long as no enemy is near.', 'Tiles that show a log are paid in wood, not coins.', 'Put goods on a stall and stand behind it to serve. A hired seller does this for you.', 'The bar over a customer shows how much patience is left.', 'Ten seconds before a raid the horn sounds. Customers go home and workers hide behind the hall.', 'The people camp never runs out. It trains a new person whenever fewer than ' + PARTY_MAX + ' are waiting there. Work places get the first ones.', 'The sawmill turns two wood into one plank. Bring the wood and take the planks yourself. One person works it.', 'A Packrat steals goods and runs for the woods. Shoot it and it drops everything.', 'Reach the goal of the mission and one last, bigger raid comes. Beat it to finish.'].map((t) => `<li>${t}</li>`).join('')}</ul><div class="foes">${['wolf', 'boar', 'packrat', 'bear'].map((k) => row(k, ENEMIES[k].name, ENEMIES[k].tip)).join('')}</div>`;
   $('manualList').innerHTML = (level?.town ? town : '') + (here.length ? group('On this level', here) + group('Elsewhere', rest) : group('', ORDER))
     + `<h3>Towers</h3><div class="foes">${ORDER.map((el) => row('mage_' + el, `${icon(el)} ${MAGES[el].name}`, MAGES[el].text)).join('')}</div>`
     + `<ul class="rules">${['Frost Towers count as water. Storm Spires count as storm.', 'Arrows, swords and cannonballs do half damage to elementals.', 'Right magic does double damage. Wrong magic heals the monster and makes it grow.', 'Every tower except an archer post needs one person to work it. Walk near it and a follower goes up. If you have none, the camp sends one.'].map((t) => `<li>${t}</li>`).join('')}</ul>`
@@ -88,6 +88,8 @@ function drawArmory() {
     const acts = !open ? `<span>Clear level ${w.unlock}</span>` : [save.weapon === k ? '<span>Equipped</span>' : `<button data-equip="${k}">Equip</button>`, lvl < WEAPON_MAX ? `<button class="crowns" data-forge="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Upgrade ${w.name} for ${cost} crowns"><span>Upgrade</span>${cost}</button>` : '<span>Max</span>'].join('');
     return `<div class="item${save.weapon === k ? ' on' : ''}${open ? '' : ' locked'}"><img alt="" src="${pics['w_' + k] || ''}"><div><b>${w.name}</b><p>${w.text} ${dmg} damage${open && lvl < WEAPON_MAX ? `, ${Math.round(w.dmg * weaponMul((lvl || 1) + 1) * (w.count || 1))} after an upgrade` : ''}.</p></div><div class="acts">${acts}</div></div>`;
   }).join('');
+  const bag = save.works.bag, next = BAGS[bag + 1], ready = next && save.works.stars[next.after];
+  $('bagList').innerHTML = `<div class="item perk"><div><b>Bigger bag</b><p>You carry ${BAGS[bag].carry} goods at once, in any mix.${next ? ` Next: ${next.carry}.` : ''}</p><div class="pips">${BAGS.slice(1).map((_, i) => `<i class="${i < bag ? 'on' : ''}"></i>`).join('')}</div></div>${!next ? '<span>Max</span>' : !ready ? `<span>Win mission ${next.after}</span>` : `<button class="crowns" data-bag="${bag + 1}" ${save.crowns < next.cost ? 'disabled' : ''} aria-label="Buy a bag for ${next.carry} goods for ${next.cost} crowns"><span>Upgrade</span>${next.cost}</button>`}</div>`;
   $('perkList').innerHTML = Object.entries(PERKS).map(([k, p]) => {
     const n = save.perks[k] || 0, cost = perkCost(n);
     return `<div class="item perk"><div><b>${p.name}</b><p>${n && n < PERK_MAX ? "Next: " : ""}${p.text(Math.min(PERK_MAX, n + (n < PERK_MAX ? 1 : 0)))}</p><div class="pips">${Array.from({ length: PERK_MAX }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>${n < PERK_MAX ? `<button class="crowns" data-perk="${k}" ${save.crowns < cost ? 'disabled' : ''} aria-label="Buy ${p.name} for ${cost} crowns"><span>Upgrade</span>${cost}</button>` : '<span>Max</span>'}</div>`;
@@ -130,6 +132,7 @@ function finishTown() {
   $('endStars').innerHTML = starRow(stars); $('endTitle').textContent = won ? l.won : 'The hall has fallen';
   const missed = [marks.hall ? '' : 'Keep the hall above 95% health', marks.folk === false ? `${marks.hall ? 'Serve' : 'serve'} customers before they give up` : '', marks.rats === false ? `${marks.hall ? 'Let' : 'let'} no Packrat escape with your goods` : ''].filter(Boolean).join(' and ');
   $('endText').textContent = !won ? TOWN_TIPS[Math.floor(Math.random() * TOWN_TIPS.length)] : missed ? `${missed} for three stars.` : l.star === 'rats' ? 'Nothing stolen, and not a scratch on the hall.' : 'Every customer served, and not a scratch on the hall.';
+  if (won && !before && BAGS.some((b) => b.after === l.n)) $('endText').textContent += ' A bigger bag is now in the armory.';
   const m = $('endMain'); delete m.dataset.level; delete m.dataset.leave; const next = MISSIONS[l.n]; if (won && next) { m.textContent = `Mission ${next.n}`; m.dataset.level = next.id; } else if (won) { m.textContent = 'Missions'; m.dataset.leave = 'missions'; } else { m.textContent = 'Try again'; m.dataset.level = l.id; }
   return gain;
 }
@@ -389,6 +392,10 @@ function clicks(e) {
     if (save.crowns < cost) return sound.event({ type: 'no' });
     save.crowns -= cost; if (d.forge) save.weapons[d.forge] = (save.weapons[d.forge] || 1) + 1; else save.perks[d.perk] = (save.perks[d.perk] || 0) + 1;
     Save.store(save); sound.event({ type: 'buy' }); drawArmory(); return;
+  }
+  if (d.bag) {
+    const next = BAGS[+d.bag]; if (+d.bag !== save.works.bag + 1 || !save.works.stars[next.after] || save.crowns < next.cost) return sound.event({ type: 'no' });
+    save.crowns -= next.cost; save.works.bag++; Save.store(save); sound.event({ type: 'buy' }); drawArmory(); return;
   }
   sound.event({ type: 'click' });
   if (d.equip) { save.weapon = d.equip; save.weapons[d.equip] ||= 1; Save.store(save); drawArmory(); }

@@ -25,6 +25,7 @@ Then open http://localhost:5230. There is nothing to install and no build step.
 Meant to open after level 6 (`WORKS_UNLOCK` in `src/works/data.js`, set to 0 while it is being tested). Two missions so far: First Market, and Broken Bridge, where you saw planks, mend a bridge and chase thieves. Mission 2 starts with the town you built in mission 1.
 
 - **Chop:** stand next to a tree. It works during a raid too, as long as no enemy is near. You carry up to 12 goods besides your coins.
+- **Bigger bag:** one bag holds all goods, in any mix. Winning mission 1 puts a bag for 16 in the armory, winning mission 2 one for 20 (`BAGS` in `src/works/data.js`).
 - **Sell:** put wood or meat on a stall and stand behind it. A hired seller serves for you.
 - **Pay in wood:** tiles that show a log take wood instead of coins.
 - **Raids:** the clock shows when the next one comes. Beaten beasts drop meat.
