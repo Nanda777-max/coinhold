@@ -17,6 +17,7 @@ const I = { // icons on a 64 box
   saw: (x) => { x.beginPath(); for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832, r = i % 2 ? 21 : 29; x.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } x.closePath(); x.moveTo(39, 32); x.arc(32, 32, 7, 0, 6.2832, true); x.fill('evenodd'); },
   bridge: (x) => { x.lineWidth = 6; x.beginPath(); x.moveTo(3, 44); x.quadraticCurveTo(32, 14, 61, 44); x.stroke(); x.lineWidth = 5; for (const [a, y] of [[14, 34], [26, 29], [38, 29], [50, 34]]) { x.beginPath(); x.moveTo(a, y - 16); x.lineTo(a, y); x.stroke(); } x.beginPath(); x.moveTo(6, 27); x.quadraticCurveTo(32, 0, 58, 27); x.stroke(); x.fillRect(4, 52, 56, 5); },
   rail: (x) => { x.lineWidth = 6; for (const [a, b] of [[20, 26], [44, 38]]) { x.beginPath(); x.moveTo(a - (a < 32 ? 8 : -8), 60); x.lineTo(b, 4); x.stroke(); } x.lineWidth = 5.5; for (const [y, w] of [[12, 11], [25, 15], [39, 19], [53, 23]]) { x.beginPath(); x.moveTo(32 - w, y); x.lineTo(32 + w, y); x.stroke(); } },
+  spikes: (x) => { for (let i = 0; i < 4; i++) { const p = 3 + i * 15; x.beginPath(); x.moveTo(p, 48); x.lineTo(p + 6.5, 10); x.lineTo(p + 13, 48); x.fill(); } x.fillRect(2, 51, 60, 7); },
   axe: (x) => { x.save(); x.translate(32, 32); x.rotate(0.6); x.fillRect(-3.5, -26, 7, 56); x.beginPath(); x.moveTo(3, -24); x.quadraticCurveTo(24, -30, 28, -8); x.quadraticCurveTo(14, -12, 3, -6); x.fill(); x.restore(); },
   storm: (x) => { x.beginPath(); x.moveTo(38, 2); x.lineTo(12, 36); x.lineTo(28, 36); x.lineTo(22, 62); x.lineTo(52, 24); x.lineTo(35, 24); x.fill(); },
 };

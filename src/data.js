@@ -32,6 +32,7 @@ export const ENEMIES = {
   // ---- beasts of chapter 2. meat = pieces dropped, to pick up and sell
   wolf:    { name: 'Wolf',        hp: 15,  spd: 4.2, dmg: 5,  cd: 0.9, reach: 0.9, r: 0.42, coins: 1,  threat: 1, meat: 1, tip: 'Fast, and never alone. Drops meat.' },
   boar:    { name: 'Wild Boar',   hp: 62,  spd: 3.1, dmg: 16, cd: 1.3, reach: 1.1, r: 0.66, coins: 3,  threat: 4, meat: 3, tip: 'Thick skin. Rams the gate. Drops a lot of meat.' },
+  ironhide: { name: 'Ironhide',   hp: 85,  spd: 2.6, dmg: 20, cd: 1.4, reach: 1.1, r: 0.72, coins: 6,  threat: 5, armor: 6, meat: 3, tip: 'Wears iron plates. Plain arrows hardly scratch it. Forge iron arrows, or use cannons and spikes.' },
   packrat: { name: 'Packrat',     hp: 75,  spd: 5.6, dmg: 0,  cd: 1,   reach: 0.9, r: 0.45, coins: 3,  threat: 2, thief: 5, tip: 'Jumps the fence, grabs goods and runs. Shoot it to get them back.' },
   beetle:  { name: 'Rail Beetle', hp: 135, spd: 2.7, dmg: 13, cd: 1.4, reach: 1.1, r: 0.78, coins: 5,  threat: 4, armor: 2, meat: 2, gnaw: 4, tip: 'Comes from the east and chews through the rails. Shoot it at the crossing.' },
   bear:    { name: 'The Great Bear', hp: 480, spd: 1.6, dmg: 26, cd: 1.4, reach: 1.9, r: 1.3, coins: 40, threat: 0, meat: 12, boss: true, skill: 'roar', bar: 3.5, tip: 'Its roar calls more wolves.' },

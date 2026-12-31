@@ -27,6 +27,7 @@ Meant to open after level 6 (`WORKS_UNLOCK` in `src/works/data.js`, set to 0 whi
 - **Chop:** stand next to a tree. It works during a raid too, as long as no enemy is near. You carry up to 12 goods besides your coins.
 - **Bigger bag:** one bag holds all goods, in any mix. Winning mission 1 puts a bag for 16 in the armory, winning mission 2 one for 20 (`BAGS` in `src/works/data.js`).
 - **Giant cannon:** in mission 4, Iron Giant, the cannon works forge three parts from 20 iron and 8 planks each. Only this cannon hurts the Giant. Stand behind it to fire; three shots bring the Giant down.
+- **Late upgrades:** in missions 3 and 4 spare coins train archers and strengthen the hall, iron makes arrows that pierce plates, and wood builds road spikes that wear out. Armoured Ironhides shrug off plain arrows. Upgrades carry over from mission 3 to mission 4.
 - **Rails:** a rail tile lays a track and a cart carries the goods. Rail Beetles break the crossing; mend it with 5 wood.
 - **Sell:** put wood or meat on a stall and stand behind it. A hired seller serves for you.
 - **Pay in wood:** tiles that show a log take wood instead of coins.

@@ -67,7 +67,7 @@ test('without rails, or with broken ones, a beetle walks on like any other beast
 test('three joined rails bring the train, twenty iron send it off and call the last raid', () => {
   const g = calm(10, 'MN', 'FG', 'R1', 'R2'); assert.equal(g.train, null); build(g, 'R3'); assert.equal(g.joined, 3); assert.equal(g.train.st, 'come'); let ev = run(g, 14); assert.ok(ev.some((q) => q.type === 'train')); assert.equal(g.train.st, 'wait');
   const [x, z] = g.layout.spots.load; g.hero.goods.iron = 12; put(g, { x, z }); run(g, 2); assert.equal(g.got, 12); assert.equal(g.met, false); g.hero.goods.iron = 12; ev = run(g, 2); assert.ok(ev.some((q) => q.type === 'goal')); assert.equal(g.hero.goods.iron, 4, 'no more than twenty'); assert.equal(g.train.st, 'leave'); assert.ok(g.waveT <= g.lastT);
-  g.waveT = 0.1; ev = run(g, 0.5); assert.ok(ev.some((q) => q.type === 'raid' && q.final)); assert.equal(g.queue.concat(g.enemies).filter((q) => q.type === 'beetle').length, 4);
+  g.waveT = 0.1; ev = run(g, 0.5); assert.ok(ev.some((q) => q.type === 'raid' && q.final)); assert.equal(g.queue.concat(g.enemies).filter((q) => q.type === 'beetle').length, MISSIONS[2].final.beetle);
   for (let i = 0; i < 60 && !g.over; i++) { run(g, 1); for (const e of [...g.enemies]) g.kill(e, 'hero'); } assert.equal(g.over, 'win');
 });
 

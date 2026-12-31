@@ -44,6 +44,8 @@ export class Sound {
       case 'wave': [196, 262, e.boss ? 185 : 330].forEach((f, i) => this.tone(f, 0.42, 0.24, 'sawtooth', f, i * 0.16)); break;
       case 'chop': if (this.ok('chop', 0.08)) { this.tone(e.down ? 150 : 260, 0.09, 0.3, 'triangle', 90); this.hiss(0.05, 0.3, 1500, 1.5, 500); if (e.down) this.hiss(0.4, 0.3, 500, 0.8, 140, 0.05); } break;
       case 'cast': if (this.ok('forge', 0.4)) { this.tone(880, 0.26, 0.14, 'triangle', 820); this.tone(1320, 0.2, 0.07, 'triangle', 1250); this.hiss(0.2, 0.1, 2400, 1, 900); } break;
+      case 'prick': if (this.ok('prick', 0.12)) { this.tone(240, 0.12, 0.14, 'triangle', 130); this.hiss(0.08, 0.12, 1600, 1, 500); } break;
+      case 'spikesGone': this.tone(170, 0.35, 0.25, 'square', 70); this.hiss(0.35, 0.3, 1100, 0.8, 250); break;
       case 'part': [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.26, 0.22, 'triangle', f, i * 0.09)); this.tone(98, 0.7, 0.3, 'square', 60); break;
       case 'fuseLit': this.hiss(1.2, 0.2, 4200, 2, 5200); break;
       case 'cannonFire': this.tone(110, 0.9, 0.6, 'square', 28); this.hiss(0.9, 0.7, 700, 0.6, 70); break;

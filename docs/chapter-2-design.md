@@ -84,7 +84,13 @@ No drawing by hand. A pad between two buildings asks for 24 wood; the track then
 
 Sixty goods, not the thirty first suggested: with thirty, mission 1 ended after about one raid.
 
-## Measured length of mission 4
+## Late upgrades
+
+A player who traded for eight minutes had bought everything and still earned 150 to 200 coins a minute. Missions 3 and 4 therefore sell archer training and a strong hall for coins, iron arrows for iron, and road spikes for wood. Ironhides, whose plates stop plain arrows, come from the third raid on and in the last raid, and there are 45 seconds to prepare for it.
+
+Measured with the test player, bag for 16 and bow level 2. Mission 4: 30 of 30 runs won with the upgrades, 15 of 20 without. Mission 3: 30 of 30 won with them; the hall of the slow player ended at 72% instead of 59%. Mission 4 now takes 5:17 when quick, 6:16 on average and 8:01 when slow; mission 3 takes 5:30, 7:54 and 8:17. After seven minutes of trade before the goal, 61 coins were left at the end instead of 766.
+
+## Measured length of mission 4, before the late upgrades
 
 Six runs per skill of the test player, with the bag for 16 and bow level 2; all 18 runs won. Quick player 6:25 with 3.7 raids, average player 8:24 with 4.8 raids, slow player 8:54 with 5.2 raids. A part takes 8 planks instead of the planned 10, because planks were what everybody waited for. Whoever never fires the cannon loses the hall.
 

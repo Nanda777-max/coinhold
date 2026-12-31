@@ -35,9 +35,13 @@ export const WORKS = {
   dig: { make: 'ore', every: 1.2, room: 24 },
   forge: { use: 'ore', per: 2, make: 'iron', every: 1.7, room: 24 },
   dock: 24,           // room for iron at the station
-  cart: { load: 8, spd: 5, move: 0.12, wait: 1.5 }, // pieces per trip, speed, seconds to load or unload one, and how long it waits for more before it leaves half full
+  cart: { first: 24, load: 8, spd: 5, move: 0.12, wait: 1.5 }, // pieces per trip, speed, seconds to load or unload one, and how long it waits for more before it leaves half full. first: wood the stall's cart leaves while the sawmill still needs some
   mend: 5,            // wood for a broken rail
   train: 8,
+  drill: 0.12,        // archer training: more damage per level
+  tips: 2,            // iron arrows: armour they ignore per level
+  hall: 0.2,          // strong hall: more health for hall and gates per level
+  spikes: { dmg: 24, slow: 0.45, uses: 26, from: 13.5, to: 17.5 }, // spikes on the road: damage, how much they slow, how many beasts they stop, and where they lie, measured from the hall
   cast: { iron: 20, planks: 8, every: 6, parts: 3 }, // the cannon works: what one part takes, seconds to forge it, and how many the cannon has
   cannon: { range: 15, fuse: 3.2, cool: 3, stun: 2.5, rage: 1.3 }, // seconds the hero stands there per shot, seconds until the next, how long a hit stops the Giant, and how much faster it walks afterwards
 };
@@ -70,7 +74,7 @@ const EAST = {
   ...TOWN,
   slots: { ...TOWN.slots, E2: { ...TOWN.slots.E2, up: [18.6, -4.2] } }, // straight across the river, beside the forge: inside the wall it lay on the plank pile
   cliffs: [...TOWN.cliffs.slice(0, 3), [43, 16, 5]], // further out, so it does not hide the grove
-  spots: { ...TOWN.spots, bell: [-10.9, -0.6], mine: [33.5, -15], mineOut: [30.6, -13], miner: [33.4, -12.6], forge: [23.8, -8], forgeIn: [26.9, -5.6], forgeOut: [20.9, -5.5], smelter: [23.9, -5.4], dock: [7.4, 9.4], load: [7.1, 13.7], r1: [30.6, -6.6], r2: [24.6, 4.4], c1: [-2.9, -6.6], c2: [-15.3, 1] },
+  spots: { ...TOWN.spots, bell: [-10.9, -0.6], mine: [33.5, -15], mineOut: [30.6, -13], miner: [33.4, -12.6], forge: [23.8, -8], forgeIn: [26.9, -5.6], forgeOut: [20.9, -5.5], smelter: [23.9, -5.4], dock: [7.4, 9.4], load: [7.1, 13.7], drill: [-7.8, 13.8], tips: [2.6, 13.9], hall: [-4.2, -1.6], spikeN: [-3, -16.4], spikeE: [18.6, 3.2], r1: [30.6, -6.6], r2: [24.6, 4.4], c1: [-2.9, -6.6], c2: [-15.3, 1] },
   counters: { iron: [-14.6, 9], ...TOWN.counters },
   homes: [[-27, -3.4], [-26.5, 11], [-22, -3], [-22.5, 4], [-21, 11]], // the two cottages on the east side made room for the railway
   grove: { x: [28, 34.5], z: [5, 10.5], n: 9 }, // trees on the far bank, so wood for its rails need not cross the river
@@ -155,6 +159,16 @@ const IRON = [
   ['E2u', 'E2 up', { good: 'iron', cost: 10 }, { t: 'towerUp', slot: 'E2', kind: 'cannon3' }, ['E2', 'R2'], 9, 'Cannon Tower', 'cannon'],
 ];
 
+// Things worth buying late. The levels of one upgrade share a tile. Spikes wear out, then their tile comes back.
+const steps = (id, where, t, good, costs, req, prio, label, icon) => costs.map((cost, i) => [id + (i + 1), where, good ? { good, cost } : { cost }, { t, level: i + 1 }, i ? [id + i] : req, prio + i * 1.5, `${label} ${i + 1}`, icon]);
+const late = (drill, hall, tips) => [
+  ...steps('DR', 'drill', 'drill', null, [60, 90, 130, 170, 220].slice(0, drill), ['R1'], 9.2, 'Archer training', 'sword'),
+  ...steps('IA', 'tips', 'tips', 'iron', [10, 14, 18].slice(0, tips), ['R2'], 9.4, 'Iron arrows', 'bow'),
+  ['SN', 'spikeN', { good: 'wood', cost: 16 }, { t: 'spikes', road: 0 }, 'R2', 10, 'Road spikes', 'spikes'],
+  ['SE', 'spikeE', { good: 'wood', cost: 16 }, { t: 'spikes', road: 1 }, 'R2', 10.1, 'Road spikes', 'spikes'],
+  ...steps('HB', 'hall', 'hall', null, [80, 120, 170].slice(0, hall), ['R1'], 9.8, 'Strong hall', 'wall'),
+];
+
 export const MISSIONS = [
   {
     ...town, id: 101, n: 1, name: 'First Market', season: 'Spring', biome: 'meadow',
@@ -181,21 +195,21 @@ export const MISSIONS = [
   {
     ...town, id: 103, n: 3, name: 'Iron Line', season: 'Autumn', biome: 'autumn', look: autumn, power: 7, town: EAST,
     news: 'Join three rails. Then load 20 iron on the train.', text: 'Lay rails and load the train with iron.',
-    goal: { iron: 20 }, worth: 12, roads: [0, 1], roadFrom: [0, 0], both: true, last: 26, // both: every raid comes from both sides
+    goal: { iron: 20 }, worth: 12, roads: [0, 1], roadFrom: [0, 0], both: true, last: 45, // both: every raid comes from both sides
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'SM', 'BR', 'PC', 'E1', 'E2'], coins: 60, pile: 16, saw: [0, 10] },
-    pads: [...MARKET, ...TIMBER, ...IRON],
+    pads: [...MARKET, ...TIMBER, ...IRON, ...late(3, 2, 2)],
     won: 'The iron line runs', met: 'The train is loaded',
     star: 'rats',
-    raid: (k) => ({ wolf: 12 + 2 * k, boar: 2 + Math.floor(k * 1.5), packrat: 1 + Math.floor(k / 2), beetle: 1 + Math.floor(k / 2) }),
-    final: { grow: 1.3, bosses: [], beetle: 4 }, // no boss: a big pack, and beetles from the east
+    raid: (k) => ({ wolf: 12 + 2 * k, boar: 2 + Math.floor(k * 1.3), ironhide: Math.floor(k / 2), packrat: 1 + Math.floor(k / 2), beetle: 1 + Math.floor(k / 2) }),
+    final: { grow: 1.05, bosses: [], beetle: 3, ironhide: 4 }, // no boss: a big pack, and beetles from the east
   },
   {
     ...town, id: 104, n: 4, name: 'Iron Giant', season: 'Winter', biome: 'snow', look: winter, power: 8, town: NORTH,
     news: 'Forge three cannon parts before the Giant comes.', text: 'Forge a cannon that can stop a giant.',
-    goal: { parts: 3 }, worth: 14, roads: [0, 1], roadFrom: [0, 0], both: true, last: 30,
+    goal: { parts: 3 }, worth: 14, roads: [0, 1], roadFrom: [0, 0], both: true, last: 45,
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'T1u', 'T2u', 'SM', 'BR', 'PC', 'E1', 'E2', 'S2', 'W2', 'MN', 'FG', 'R1', 'R2', 'R3'], coins: 70, pile: 16, saw: [0, 10], iron: [8, 4, 4, 10] },
     pads: [
-      ...MARKET, ...TIMBER, ...IRON,
+      ...MARKET, ...TIMBER, ...IRON.map((p) => (p[0] === 'C1' ? rail('C1', 'c1', 'mill', ['YARD', 'SM', 'R1'], 1.2) : p)), ...late(5, 3, 3), // here the sawmill is busy from the start, so its rail comes early
       ['CN', 'cannon', { cost: 90 }, { t: 'cannon' }, 'FG', 0.6, 'Cannon base', 'cannon'],
       ['CW', 'cast', { good: 'planks', cost: 12 }, { t: 'cast' }, 'FG', 0.5, 'Cannon works', 'anvil'],
       rail('C3', 'c3', 'cast', 'CW', 1.3),
@@ -206,8 +220,8 @@ export const MISSIONS = [
     ],
     won: 'The Giant has fallen', met: 'The cannon is ready',
     star: 'rats',
-    raid: (k) => ({ wolf: 13 + 2 * k, boar: 2 + Math.floor(k * 1.5), packrat: 1 + Math.floor(k / 2), beetle: Math.floor((k + 1) / 2) }),
-    final: { grow: 0.9, bosses: ['giant'], beetle: 2 }, // the Giant comes from the north
+    raid: (k) => ({ wolf: 13 + 2 * k, boar: 2 + Math.floor(k * 1.5), ironhide: Math.max(0, k - 1), packrat: 1 + Math.floor(k / 2), beetle: Math.floor((k + 1) / 2) }),
+    final: { grow: 1.15, bosses: ['giant'], beetle: 2, ironhide: 5 }, // the Giant comes from the north
   },
 ];
 export const LATER = []; // announced on the chapter page before they are built

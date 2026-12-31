@@ -58,11 +58,17 @@ export class TownView {
       else if (a.t === 'forge') { put(TOWN.forge, ev.x, ev.z, 2.4); this.racks(g.forge, put); }
       else if (a.t === 'cast') { put(TOWN.works, ev.x, ev.z, 2.6); const d = g.cast.drop; for (const s of [-0.95, 0.95]) put(TOWN.rack, d.x + s, d.z, 1.1); this.spots.cast = v.spot(d.x, d.z); }
       else if (a.t === 'cannon') { put(TOWN.battery, ev.x, ev.z, 2.6); this.spots.gun = v.spot(g.cannon.stand.x, g.cannon.stand.z); }
+      else if (a.t === 'drill') put(TOWN.target, ev.x - 1.5 + (a.level - 1) * 0.75, ev.z + 1.7, 0.8);
+      else if (a.t === 'tips') put(TOWN.quiver, ev.x - 0.8 + (a.level - 1) * 0.8, ev.z + 1.7, 0.8);
+      else if (a.t === 'hall') put(TOWN['pier' + a.level], 0, 0, 3);
+      else if (a.t === 'spikes') this.stakes(a.road, true);
       else if (a.t === 'rail') this.lay(a.link, put); else if (a.t === 'bridge') { this.ruin.visible = false; const p = g.roads[1].at(this.span[0], {}), q2 = g.roads[1].at(this.span[1], {}); v.beam((p.x + q2.x) / 2, 0, 2.6); v.puff((p.x + q2.x) / 2, 0, 16, 2.6); }
       else if (a.t === 'yard') { const p = g.yard.pile; put(TOWN.yard, ev.x, ev.z, 2); put(TOWN.rack, p.x, p.z, 1.2); this.spots.yard = v.spot(p.x, p.z); }
     } else if (ev.type === 'haul') { for (let i = 0; i < Math.min(4, ev.n); i++) this.fly.push({ good: ev.good, a: ev.from || this.pack(), b: ev.to, t: -i * 0.05, T: 0.28 }); }
     else if (ev.type === 'chop') { v.debris(ev.x, 0.7, ev.z + 0.3, [0.85, 0.6, 0.32], ev.down ? 9 : 3, 3.4, 0.16); v.debris(ev.x, 2.1, ev.z, [0.25, 0.55, 0.16], ev.down ? 12 : 2, 2.6, 0.2, 7); if (ev.down) v.puff(ev.x, ev.z, 7, 0.9); }
     else if (ev.type === 'forge') { v.debris(ev.x - 0.4, 0.9, ev.z - 1.4, [1, 0.6, 0.15], 4, 3, 0.1); v.puff(ev.x - 0.6, ev.z - 2.9, 2, 0.5, 3.7); }
+    else if (ev.type === 'prick') v.debris(ev.x, 0.4, ev.z, [0.85, 0.6, 0.32], 3, 3, 0.13);
+    else if (ev.type === 'spikesGone') { const w = g.roads[ev.road].at(g.roads[ev.road].len - WORKS.spikes.from - 2, {}); v.debris(w.x, 0.5, w.z, [0.7, 0.45, 0.25], 14, 5, 0.22); v.puff(w.x, w.z, 8, 1.6); this.stakes(ev.road, false); }
     else if (ev.type === 'cast') { v.debris(ev.x, 0.9, ev.z - 2.4, [1, 0.6, 0.15], 6, 4, 0.12); v.puff(ev.x - 1.3, ev.z - 3.5, 2, 0.6, 4.8); }
     else if (ev.type === 'part') { v.beam(ev.fx, ev.fz, 2); v.beam(ev.x, ev.z, 2.6); v.puff(ev.x, ev.z, 14, 2.2); v.spark(ev.x, 2.2, ev.z, [1, 0.7, 0.2], 1, 5, 0.6, 'star'); }
     else if (ev.type === 'cannonFire') { const s = Math.sin(ev.face), c = Math.cos(ev.face), x = ev.x + s * 2.6, z = ev.z + c * 2.6; v.puff(x, z, 18, 1.4, 2.4); v.spark(x, 2.6, z, [1, 0.6, 0.15], 1.6, 6, 0.3, 'star'); v.debris(x, 2.6, z, [1, 0.6, 0.15], 14, 8, 0.18); v.shake = Math.max(v.shake, 0.7); }
@@ -128,6 +134,11 @@ export class TownView {
     this.steam = (this.steam || 0) - dt; if (this.steam <= 0 && this.train[0].visible) { this.steam = T.st === 'wait' ? 0.9 : 0.16; road.at(T.s + 0.65, P); v.puff(P.x, P.z, 1, 0.4, 2.6); }
   }
 
+  stakes(road, on) { // five rows; they fall one by one as the spikes wear out
+    const { v, g } = this, K = WORKS.spikes, r = g.roads[road]; this.rows ||= {};
+    if (!this.rows[road]) this.rows[road] = [0, 1, 2, 3, 4].map((i) => { const p = r.at(r.len - K.to + 0.4 + i * (K.to - K.from - 0.8) / 4, {}), geo = new Geo(31 + i); TOWN.spikes(geo); const m = v.mesh(geo, p.x, p.z); m.rotation.y = Math.atan2(p.dx, p.dz); return m; });
+    for (const m of this.rows[road]) { m.visible = on; if (on) v.pops.push({ o: m, t: 0 }); }
+  }
   works(dt, t) { // the cannon works and the giant cannon
     const { v, g } = this, k = g.cast, c = g.cannon;
     if (k) {
@@ -182,6 +193,7 @@ export class TownView {
     if (g.mill) { this.turn = (this.turn || 0) + dt * (g.mill.busy > 0 ? 22 : 0); this.blade.rotation.z = -this.turn; }
     if (g.dock) { heap(g.dock, 'iron'); this.spots.dock.visible = g.dock.n > 0 && g.room > 0; }
     this.rails(dt, t); this.works(dt, t);
+    for (const s of Object.values(g.spikes)) this.rows?.[s.road]?.forEach((m, i) => { m.visible = i >= 5 - Math.ceil((s.n / WORKS.spikes.uses) * 5); });
     for (const m of g.machines) {
       if (m.in) { heap(m.in, m.use); this.spots[m.job + 'in'].visible = h.goods[m.use] > 0; }
       heap(m.out, m.make); this.spots[m.job + 'out'].visible = m.out.n > 0 && g.room > 0;
