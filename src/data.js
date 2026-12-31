@@ -33,6 +33,7 @@ export const ENEMIES = {
   wolf:    { name: 'Wolf',        hp: 15,  spd: 4.2, dmg: 5,  cd: 0.9, reach: 0.9, r: 0.42, coins: 1,  threat: 1, meat: 1, tip: 'Fast, and never alone. Drops meat.' },
   boar:    { name: 'Wild Boar',   hp: 62,  spd: 3.1, dmg: 16, cd: 1.3, reach: 1.1, r: 0.66, coins: 3,  threat: 4, meat: 3, tip: 'Thick skin. Rams the gate. Drops a lot of meat.' },
   packrat: { name: 'Packrat',     hp: 75,  spd: 5.6, dmg: 0,  cd: 1,   reach: 0.9, r: 0.45, coins: 3,  threat: 2, thief: 5, tip: 'Jumps the fence, grabs goods and runs. Shoot it to get them back.' },
+  beetle:  { name: 'Rail Beetle', hp: 135, spd: 2.7, dmg: 13, cd: 1.4, reach: 1.1, r: 0.78, coins: 5,  threat: 4, armor: 2, meat: 2, gnaw: 4, tip: 'Comes from the east and chews through the rails. Shoot it at the crossing.' },
   bear:    { name: 'The Great Bear', hp: 480, spd: 1.6, dmg: 26, cd: 1.4, reach: 1.9, r: 1.3, coins: 40, threat: 0, meat: 12, boss: true, skill: 'roar', bar: 3.5, tip: 'Its roar calls more wolves.' },
   warlord: { name: 'Warlord Grub',   hp: 620,  spd: 1.5, dmg: 30, cd: 1.4, reach: 1.8, r: 1.35, coins: 60,  threat: 0, boss: true, skill: 'summon', tip: 'Calls raiders to his side.' },
   baron:   { name: 'The Iron Baron', hp: 900,  spd: 1.4, dmg: 38, cd: 1.5, reach: 1.9, r: 1.45, coins: 90,  threat: 0, boss: true, armor: 3, shield: 260, skill: 'slam', tip: 'Regrows his shield and slams the ground.' },

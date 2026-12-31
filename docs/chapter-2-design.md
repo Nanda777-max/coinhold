@@ -1,6 +1,6 @@
 # Chapter 2: The Works
 
-Status: approved. The chapter screen and missions 1 and 2 are built and waiting to be played. Missions 3 and 4 are not started.
+Status: approved. The chapter screen and missions 1, 2 and 3 are built. Mission 3 is waiting to be played. Mission 4 is not started.
 
 ![The town, and what each mission adds](chapter-2-town.svg)
 
@@ -63,9 +63,11 @@ People come from the same recruit camp as in Chapter 1 and, as there, without a 
 
 ## Rails
 
-No drawing by hand. A pad between two buildings asks for 30 wood; the track then lays itself and a cart starts running.
+No drawing by hand. A pad between two buildings asks for 24 wood; the track then lays itself and a cart starts running.
 
-- Three links: mine to forge, forge to town, town to the station.
+- Three links: mine to forge, forge to town, and the train line from the station out of the valley. The train comes once all three are joined.
+- Two more tracks in town are optional: yard to sawmill, and yard to the wood stall. Their carts always leave 12 wood at the yard.
+- Carts stand still during a raid.
 - One kind of beast goes for rails. It breaks one piece at the marked crossing.
 - A broken piece stops the cart until you stand by it with 5 wood.
 
@@ -81,6 +83,10 @@ No drawing by hand. A pad between two buildings asks for 30 wood; the track then
 | Last raid | A bear | Two bears | Beetles from the east with a big pack | The Giant. Each cannon part gives one shot, and three shots bring it down |
 
 Sixty goods, not the thirty first suggested: with thirty, mission 1 ended after about one raid.
+
+## Measured length of mission 3
+
+The test player won all 36 runs. With the bag for 16 it took 5:48 when quick, 6:55 on average and 8:34 when slow; with the first bag 6:14, 7:31 and 8:50. That is 3 to 5 raids. Beetles broke the rails about twice per run. The first version asked for 30 wood per rail and took 10 to 12 minutes, so a rail now costs 24 and a grove grows on the east bank.
 
 ## Measured length of mission 2
 

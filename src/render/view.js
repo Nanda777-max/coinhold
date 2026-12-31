@@ -271,7 +271,7 @@ export class View {
 
   // ------------------------------------------------------------ buildings
   buildWalls(first) {
-    const g = this.g, gaps = Object.values(g.layout.slots).filter((s) => g.done.has(s.id) || g.pads.some((p) => p.id === s.id && p.on)), gk = gaps.map((s) => s.id).join();
+    const g = this.g, gaps = Object.values(g.layout.slots).filter((s) => g.done.has(s.id) || g.pads.some((p) => p.id === s.id && p.on)).concat(this.town?.gaps() || []), gk = gaps.map((s) => s.id).join();
     for (const ring of Object.keys(g.rings)) {
       const live = g.rings[ring], old = this.wallG[ring];
       const holes = g.gates.filter((q) => q.live && q.breach && q.ring === ring).map((q) => ({ x: q.breach.x, z: q.breach.z, hole: true })), key = live ? g.wallTier + gk + holes.map((q) => `|${q.x},${q.z}`).join('') : -1;

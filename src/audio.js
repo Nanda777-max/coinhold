@@ -43,7 +43,14 @@ export class Sound {
       case 'shift': [220, 330, 494].forEach((f, i) => this.tone(f, 0.4, 0.22, 'sawtooth', f * 1.5, i * 0.07)); break;
       case 'wave': [196, 262, e.boss ? 185 : 330].forEach((f, i) => this.tone(f, 0.42, 0.24, 'sawtooth', f, i * 0.16)); break;
       case 'chop': if (this.ok('chop', 0.08)) { this.tone(e.down ? 150 : 260, 0.09, 0.3, 'triangle', 90); this.hiss(0.05, 0.3, 1500, 1.5, 500); if (e.down) this.hiss(0.4, 0.3, 500, 0.8, 140, 0.05); } break;
-      case 'haul': if (this.ok('haul', 0.06)) this.tone(e.good === 'meat' ? 330 : 440, 0.05, 0.13, 'triangle', e.good === 'meat' ? 250 : 360); break;
+      case 'forge': if (this.ok('forge', 0.5)) { this.tone(1180, 0.22, 0.12, 'triangle', 1120); this.tone(1770, 0.16, 0.06, 'triangle', 1700); } break;
+      case 'dig': if (this.ok('dig', 0.4)) { this.tone(700, 0.06, 0.12, 'square', 420); this.hiss(0.08, 0.14, 1800, 2, 700); } break;
+      case 'chew': if (this.ok('chew', 0.2)) { this.tone(520, 0.12, 0.16, 'sawtooth', 240); this.hiss(0.12, 0.24, 3400, 3, 1500); } break;
+      case 'gnaw': for (let i = 0; i < 3; i++) this.tone(740, 0.12, 0.24, 'square', 740, i * 0.22); break;
+      case 'railBreak': this.tone(190, 0.6, 0.45, 'square', 50); this.tone(1400, 0.4, 0.16, 'triangle', 500); this.hiss(0.5, 0.5, 900, 0.8, 130); break;
+      case 'railFix': [392, 523, 784].forEach((f, i) => this.tone(f, 0.2, 0.22, 'triangle', f, i * 0.08)); break;
+      case 'joined': case 'train': [0, 0.5].forEach((at, i) => { for (const f of [523, 622, 784]) this.tone(f, i ? 0.9 : 0.35, 0.13, 'triangle', f * 0.98, at); this.hiss(i ? 0.8 : 0.3, 0.12, 1600, 1, 1100, at); }); break;
+      case 'haul': if (!e.far && this.ok('haul', 0.06)) this.tone(e.good === 'meat' ? 330 : 440, 0.05, 0.13, 'triangle', e.good === 'meat' ? 250 : 360); break;
       case 'sale': if (this.ok('sale', 0.1)) { this.tone(1319, 0.12, 0.2, 'triangle'); this.tone(1760, 0.3, 0.2, 'triangle', 1760, 0.09); } break;
       case 'saw': if (this.ok('saw', 0.3)) { this.tone(420, 0.28, 0.09, 'sawtooth', 620); this.hiss(0.3, 0.14, 2600, 3, 3400); } break;
       case 'steal': [880, 660, 494].forEach((f, i) => this.tone(f, 0.12, 0.26, 'square', f * 0.9, i * 0.09)); break;

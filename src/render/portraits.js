@@ -14,7 +14,7 @@ export function makePortraits() {
     const b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), d = Math.max(s.x, s.y, s.z * 0.8) * 2.75;
     cam.position.set(c.x, c.y + d * 0.42, c.z + d * 0.9); cam.lookAt(c); r.render(scene, cam); out[key] = r.domElement.toDataURL(); m.geometry.dispose();
   };
-  for (const k of Object.keys(UNITS)) if (!['tower', 'archer', 'miner'].includes(k) && !/^archon_|^chimera_|^folk|^seller|^hero_/.test(k)) shot(k, UNITS[k]);
+  for (const k of Object.keys(UNITS)) if (!['tower', 'archer', 'miner'].includes(k) && !/^archon_|^chimera_|^folk|^seller|^smelter|^hero_/.test(k)) shot(k, UNITS[k]);
   for (const k of Object.keys(WEAPONS)) shot('w_' + k, (g) => heroModel(g, k), 0.7);
   for (const k of ['archer3', 'cannon3', 'frost3', 'ballista3', 'storm3']) shot(k, (g) => { towerBody(g, k); const n = g.pos.length; towerHead(g, k); for (let i = n + 1; i < g.pos.length; i += 3) g.pos[i] += TOWER_TOP; });
   shot('hall', BUILD.hall); shot('mega', (g) => BUILD.mine(g, true));

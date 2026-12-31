@@ -5,6 +5,8 @@ export const GOODS = {
   wood: { name: 'Wood', sell: 3 },
   meat: { name: 'Meat', sell: 4 },
   planks: { name: 'Planks', sell: 7 },
+  ore: { name: 'Ore', sell: 0 }, // nobody buys it, only the forge wants it
+  iron: { name: 'Iron', sell: 11 },
 };
 
 // The hero's bag: how many goods fit, in any mix and besides coins. One bag for all goods, so what to carry stays a choice.
@@ -27,7 +29,14 @@ export const WORKS = {
   stock: 24,          // room on a counter
   yard: 36,           // room on the wood yard's pile
   worker: { spd: 4.4, load: 4, chop: 0.8 },
-  saw: { wood: 2, every: 0.7, room: 24 }, // wood in one plank, seconds one person needs for it, room on each of the two piles
+  // machines. use: what goes in and how much of it makes one piece. every: seconds one person needs for it. room: on each of its piles.
+  saw: { use: 'wood', per: 2, make: 'planks', every: 0.7, room: 24 },
+  dig: { make: 'ore', every: 1.2, room: 24 },
+  forge: { use: 'ore', per: 2, make: 'iron', every: 1.7, room: 24 },
+  dock: 24,           // room for iron at the station
+  cart: { load: 8, spd: 5, move: 0.12, wait: 1.5 }, // pieces per trip, speed, seconds to load or unload one, and how long it waits for more before it leaves half full
+  mend: 5,            // wood for a broken rail
+  train: 8,
 };
 
 // The town. Hall at 0,0, +x is screen right, +z is towards the viewer. The same fields as in maps.js, plus lanes, forest and market.
@@ -40,7 +49,7 @@ export const TOWN = {
     T2: { x: -3.7, z: -9.5, up: [-3.7, -12.2], fan: [-1, 0], road: 0 },
     T3: { x: 7.9, z: -9.5, up: [7.9, -12.2], fan: [1, 0], road: 0 },
     T4: { x: -7.9, z: -9.5, up: [-7.9, -12.2], fan: [-1, 0], road: 0 },
-    E1: { x: 11, z: 3.8, up: [8.4, 3], fan: [0, 1], road: 1 },
+    E1: { x: 11, z: 3.8, up: [8.6, 5.2], fan: [0, 1], road: 1 },
     E2: { x: 11, z: -3.8, up: [8.4, -3], fan: [0, -1], road: 1 },
   },
   spots: { pile: [-3, 4.4], recruit: [-6, 0.8], tent: [-8.4, -0.4], walls: [3.7, -5.6], yard: [-11, -6.4], heap: [-14.2, -5.4], axe: [-6.6, -5.4], bell: [-4.2, -3], saw: [7.4, -5.9], sawIn: [4.9, -2.9], sawOut: [8.2, -2.9], sawyer: [6.6, -3.7], saw2: [6.6, 2.9], bridge: [8.9, 0] },
@@ -53,7 +62,35 @@ export const TOWN = {
   paths: [[[-14, -3.6], [-13.4, 1.6], [-11.8, 5], [-10.2, 7]], [[-5, 7], [-3.4, 4.4], [-1.6, 3.4]]],
 };
 
+// Mission 3: the same town, with the east bank opened up. Rails run between two piles; the train line leads out of the valley.
+const EAST = {
+  ...TOWN,
+  slots: { ...TOWN.slots, E2: { ...TOWN.slots.E2, up: [18.6, -4.2] } }, // straight across the river, beside the forge: inside the wall it lay on the plank pile
+  cliffs: [...TOWN.cliffs.slice(0, 3), [43, 16, 5]], // further out, so it does not hide the grove
+  spots: { ...TOWN.spots, bell: [-10.9, -0.6], mine: [33.5, -15], mineOut: [30.6, -13], miner: [33.4, -12.6], forge: [23.8, -8], forgeIn: [26.9, -5.6], forgeOut: [20.9, -5.5], smelter: [23.9, -5.4], dock: [7.4, 9.4], load: [7.1, 13.7], r1: [30.6, -6.6], r2: [24.6, 4.4], c1: [-2.9, -6.6], c2: [-15.3, 1] },
+  counters: { iron: [-14.6, 9], ...TOWN.counters },
+  homes: [[-27, -3.4], [-26.5, 11], [-22, -3], [-22.5, 4], [-21, 11]], // the two cottages on the east side made room for the railway
+  grove: { x: [28, 34.5], z: [5, 10.5], n: 9 }, // trees on the far bank, so wood for its rails need not cross the river
+  rails: {
+    ore: [[30.4, -11.6], [29.6, -9.4], [28.2, -8], [26.9, -7.2]],
+    iron: [[20.9, -4], [21.4, -1.5], [21.6, 1.5], [20.4, 4.8], [17.4, 7], [14.3, 7.6], [11.5, 7.6], [9.9, 8], [9.3, 9.4]],
+    train: [[9.3, 10.2], [9.3, 14], [9.3, 20], [9.1, 28], [9.8, 38], [11.5, 52]],
+    mill: [[-12.9, -3.9], [-9.6, -3.4], [-6.2, -3.1], [-3.2, -4], [0, -4.4], [2.2, -3.8], [3.3, -2.9]],
+    stall: [[-14.3, -3.9], [-13.7, -0.4], [-12.6, 2.6], [-12.4, 5.4], [-12.2, 7.6]],
+  },
+};
+// from, to: names of piles, see Works.store. main: one of the three links the mission asks for. keep: goods a cart always leaves behind, so a machine never eats all the wood.
+export const LINKS = {
+  ore: { name: 'Mine to forge', good: 'ore', from: 'mine', to: 'smelt', main: true },
+  iron: { name: 'Forge to town', good: 'iron', from: 'forge', to: 'dock', main: true },
+  train: { name: 'Train line', main: true },
+  mill: { name: 'Yard to sawmill', good: 'wood', from: 'yard', to: 'mill', keep: 12 },
+  stall: { name: 'Yard to wood stall', good: 'wood', from: 'yard', to: 'stall', keep: 12 },
+};
+
 const summer = { name: 'Summer', grass: '#7fae4e', blotch: '#8fbd59', road: '#ecd6ae', roadEdge: '#d2b486', rockTop: '#cbb9a8', rock: '#9a8676', tree: '#3f8a45', treeTop: '#5aa94e', trunk: '#6b4636', sun: '#fff0c4', sky: '#d6ecff', fog: '#7fae4e', water: '#35a5d8', foam: '#d3f1fb' };
+
+const autumn = { name: 'Autumn', grass: '#b3a457', blotch: '#c1b267', road: '#ecd2b0', roadEdge: '#cda77f', rockTop: '#c2aab0', rock: '#94808d', tree: '#c9632b', treeTop: '#e08a35', trunk: '#5d3b2a', sun: '#ffe7c0', sky: '#ffe9cf', fog: '#b3a457', water: '#3d8fb0', foam: '#d3ebee', forest: '#a08a45', leaf: ['#c9712b', '#f0a53c'] }; // leaf: crowns of the trees to chop, side and top
 
 const town = { town: TOWN, power: 5, view: 41, roads: [0], roadFrom: [0], waves: Infinity, pool: {}, build: {} };
 
@@ -76,6 +113,20 @@ const MARKET = [
   ['T2u', 'T2 up', { cost: 60 }, { t: 'towerUp', slot: 'T2', kind: 'archer2' }, 'T1u', 14, 'Archer Tower', 'tower'],
 ];
 
+// What mission 2 adds, apart from the bridge
+const TIMBER = [
+  ['SM', 'saw', { good: 'wood', cost: 12 }, { t: 'saw' }, 'WC', 1.5, 'Sawmill', 'saw'],
+  ['BR', 'bridge', { good: 'planks', cost: 40 }, { t: 'bridge' }, 'SM', 6, 'Mend the bridge', 'bridge'],
+  ['PC', 'planks counter', { good: 'wood', cost: 10 }, { t: 'counter', good: 'planks' }, 'SM', 4.5, 'Plank stall', 'stall'],
+  ['E1', 'E1', { cost: 40 }, { t: 'tower', slot: 'E1' }, 'SM', 5, 'Archer Post', 'tower'],
+  ['E2', 'E2', { cost: 40 }, { t: 'tower', slot: 'E2' }, 'E1', 5.5, 'Archer Post', 'tower'],
+  ['S2', 'saw2', { cost: 35 }, { t: 'saw2' }, 'E1', 5.2, 'Second sawyer', 'saw'],
+  ['PS', 'planks seller', { cost: 50, still: true }, { t: 'seller', good: 'planks' }, ['PC', 'E2'], 9.5, 'Hire a seller', 'recruit'],
+  ['T3u', 'T3 up', { good: 'planks', cost: 12 }, { t: 'towerUp', slot: 'T3', kind: 'archer2' }, ['T3', 'BR'], 15, 'Archer Tower', 'tower'],
+  ['T4u', 'T4 up', { good: 'planks', cost: 12 }, { t: 'towerUp', slot: 'T4', kind: 'archer2' }, ['T4', 'T3u'], 16, 'Archer Tower', 'tower'],
+];
+const rail = (id, where, link, req, prio) => [id, where, { good: 'wood', cost: 24 }, { t: 'rail', link }, req, prio, LINKS[link].name, 'rail'];
+
 export const MISSIONS = [
   {
     ...town, id: 101, n: 1, name: 'First Market', season: 'Spring', biome: 'meadow',
@@ -93,27 +144,40 @@ export const MISSIONS = [
     goal: { planks: 40 }, worth: 10, roads: [0, 1], roadFrom: [0, 0], last: 22,
     // the town of somebody who never played mission 1 here. Everybody else keeps their own.
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4'], coins: 40 },
-    pads: [
-      ...MARKET,
-      ['SM', 'saw', { good: 'wood', cost: 12 }, { t: 'saw' }, 'WC', 1.5, 'Sawmill', 'saw'],
-      ['BR', 'bridge', { good: 'planks', cost: 40 }, { t: 'bridge' }, 'SM', 6, 'Mend the bridge', 'bridge'],
-      ['PC', 'planks counter', { good: 'wood', cost: 10 }, { t: 'counter', good: 'planks' }, 'SM', 4.5, 'Plank stall', 'stall'],
-      ['E1', 'E1', { cost: 40 }, { t: 'tower', slot: 'E1' }, 'SM', 5, 'Archer Post', 'tower'],
-      ['E2', 'E2', { cost: 40 }, { t: 'tower', slot: 'E2' }, 'E1', 5.5, 'Archer Post', 'tower'],
-      ['S2', 'saw2', { cost: 35 }, { t: 'saw2' }, 'E1', 5.2, 'Second sawyer', 'saw'],
-      ['PS', 'planks seller', { cost: 50, still: true }, { t: 'seller', good: 'planks' }, ['PC', 'E2'], 9.5, 'Hire a seller', 'recruit'],
-      ['T3u', 'T3 up', { good: 'planks', cost: 12 }, { t: 'towerUp', slot: 'T3', kind: 'archer2' }, ['T3', 'BR'], 15, 'Archer Tower', 'tower'],
-      ['T4u', 'T4 up', { good: 'planks', cost: 12 }, { t: 'towerUp', slot: 'T4', kind: 'archer2' }, ['T4', 'T3u'], 16, 'Archer Tower', 'tower'],
-    ],
+    pads: [...MARKET, ...TIMBER],
     won: 'The bridge stands', met: 'The bridge stands',
     star: 'rats',
     raid: (k) => ({ wolf: 10 + 2 * k, boar: 1 + Math.floor(k * 1.5), packrat: 1 + Math.floor((k + 1) / 2) }),
     final: { grow: 1.2, bosses: ['bear', 'bear'] }, // one on each road
   },
+  {
+    ...town, id: 103, n: 3, name: 'Iron Line', season: 'Autumn', biome: 'autumn', look: autumn, power: 7, town: EAST,
+    news: 'Join three rails. Then load 20 iron on the train.', text: 'Lay rails and load the train with iron.',
+    goal: { iron: 20 }, worth: 12, roads: [0, 1], roadFrom: [0, 0], both: true, last: 26, // both: every raid comes from both sides
+    start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'SM', 'BR', 'PC', 'E1', 'E2'], coins: 60, pile: 16, saw: [0, 10] },
+    pads: [
+      ...MARKET, ...TIMBER,
+      ['MN', 'mine', { good: 'wood', cost: 16 }, { t: 'mineOre' }, 'BR', 0.5, 'Mine', 'mine'],
+      ['FG', 'forge', { good: 'planks', cost: 10 }, { t: 'forge' }, 'BR', 0.6, 'Forge', 'anvil'],
+      rail('R1', 'r1', 'ore', ['MN', 'FG'], 1.1),
+      rail('R2', 'r2', 'iron', ['FG'], 1.2),
+      rail('R3', 'load', 'train', ['FG'], 1.3),
+      rail('C1', 'c1', 'mill', ['YARD', 'SM', 'R1'], 7),
+      rail('C2', 'c2', 'stall', ['YARD', 'WC', 'R1'], 7.5),
+      ['IC', 'iron counter', { good: 'planks', cost: 8 }, { t: 'counter', good: 'iron' }, 'R2', 8, 'Iron stall', 'stall'],
+      ['IS', 'iron seller', { cost: 60, still: true }, { t: 'seller', good: 'iron' }, 'IC', 11, 'Hire a seller', 'recruit'],
+      ['W3', 'walls', { good: 'iron', cost: 16 }, { t: 'walls', tier: 3 }, ['W2', 'R2'], 12, 'Stone Wall', 'wall'],
+      ['E1u', 'E1 up', { cost: 70 }, { t: 'towerUp', slot: 'E1', kind: 'archer2' }, ['E1', 'R1'], 8.5, 'Archer Tower', 'tower'],
+      ['E2u', 'E2 up', { good: 'iron', cost: 10 }, { t: 'towerUp', slot: 'E2', kind: 'cannon3' }, ['E2', 'R2'], 9, 'Cannon Tower', 'cannon'],
+    ],
+    won: 'The iron line runs', met: 'The train is loaded',
+    star: 'rats',
+    raid: (k) => ({ wolf: 12 + 2 * k, boar: 2 + Math.floor(k * 1.5), packrat: 1 + Math.floor(k / 2), beetle: 1 + Math.floor(k / 2) }),
+    final: { grow: 1.3, bosses: [], beetle: 4 }, // no boss: a big pack, and beetles from the east
+  },
 ];
 // shown on the chapter page until they are built
 export const LATER = [
-  { n: 3, name: 'Iron Line', season: 'Autumn', text: 'Lay rails and load the train with iron.' },
   { n: 4, name: 'Iron Giant', season: 'Winter', text: 'Forge a cannon that can stop a giant.' },
 ];
 export const WORKS_UNLOCK = 0; // clear this level of chapter 1 to open chapter 2. 0 = open to everyone while it is being tested, meant to be 6
