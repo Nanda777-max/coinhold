@@ -140,6 +140,13 @@ test('mission 2 starts with the town of mission 1, or with a ready one', () => {
   assert.equal(own.towers.length, 2); assert.equal(own.counters.meat, undefined); assert.equal(own.hero.goods.wood, 5); assert.equal(own.yard.pile.n, 9); assert.ok(own.hero.coins < 120, 'a rich start is cut down'); assert.equal(pad(own, 'MC').on, true);
 });
 
+test('goods left on the stalls, the yard and at the sawmill are still there in the next mission', () => {
+  const a = make(3); a.waveT = 900; build(a, 'WC', 'T1', 'T2', 'RC', 'MC', 'YARD'); a.counters.wood.stock = 13; a.counters.meat.stock = 7; a.yard.pile.n = 9;
+  const b = make2(1, { works: { towns: { 2: JSON.parse(JSON.stringify(a.snapshot())) } } }); assert.equal(b.counters.wood.stock, 13); assert.equal(b.counters.meat.stock, 7); assert.equal(b.yard.pile.n, 9);
+  build(b, 'SM'); b.mill.in.n = 6; b.mill.out.n = 4; const c = make2(1, { works: { towns: { 2: b.snapshot() } } }); assert.deepEqual([c.mill.in.n, c.mill.out.n], [6, 4]);
+  const old = make2(1, { works: { towns: { 2: { done: ['WC', 'MC'], coins: 5, pile: 0 } } } }); assert.equal(old.counters.wood.stock, 0, 'a town saved before this still loads');
+});
+
 test('two wood become one plank, only with somebody at the saw', () => {
   const g = make2(2); g.waveT = 500; build(g, 'SM'); g.mill.in.n = 9; put(g, { x: 3, z: 3 }); run(g, 1); assert.equal(g.mill.out.n, 0);
   run(g, 20); assert.equal(g.mill.men.length, 1); assert.equal(g.mill.out.n, 4); assert.equal(g.mill.in.n, 1);

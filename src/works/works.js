@@ -29,6 +29,8 @@ export class Works extends Game {
   settle(from) { // the town as the last mission left it
     for (const id of from.done) { const p = this.pads.find((q) => q.id === id); if (p && !p.gone) this.complete(p); else this.done.add(id); }
     this.hero.coins = Math.min(80, from.coins || 0); if (this.yard) this.yard.pile.n = Math.min(WORKS.yard, from.pile || 0);
+    for (const c of Object.values(this.counters)) c.stock = Math.min(WORKS.stock, from.stock?.[c.good] || 0); // what was left on the stalls and at the sawmill is still there
+    if (this.mill) [this.mill.in.n, this.mill.out.n] = [0, 1].map((i) => Math.min(WORKS.saw.room, from.saw?.[i] || 0));
     for (const k of Object.keys(this.hero.goods)) this.hero.goods[k] = Math.min(this.room, from.goods?.[k] || 0);
     if (this.muster.on) for (let i = 0; i < PARTY_MAX; i++) this.muster.ready.push(this.recruit(this.muster.x + Math.cos(i) * 1.3, this.muster.z + Math.sin(i) * 1.3));
     this.refreshPads();
@@ -329,7 +331,7 @@ export class Works extends Game {
   marks() { return { win: true, hall: this.hall.hp / this.hall.maxHp > 0.95, [this.level.star]: this.level.star === 'rats' ? this.taken === 0 : this.angry === 0 }; } // what each star is for
   stars() { return Object.values(this.marks()).filter(Boolean).length; }
   // what the next mission will start from
-  snapshot() { return { done: [...this.done], coins: this.hero.coins, goods: { ...this.hero.goods }, pile: this.yard?.pile.n || 0 }; }
+  snapshot() { return { done: [...this.done], coins: this.hero.coins, goods: { ...this.hero.goods }, pile: this.yard?.pile.n || 0, stock: Object.fromEntries(Object.values(this.counters).map((c) => [c.good, c.stock])), saw: this.mill ? [this.mill.in.n, this.mill.out.n] : [0, 0] }; }
 
   // ------------------------------------------------------------ guide arrow, and the brain of the test player
   findHint() {

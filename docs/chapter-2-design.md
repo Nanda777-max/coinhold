@@ -20,7 +20,7 @@ It works if a player looks forward to the calm as much as to the raid. It fails 
 
 ## Decided with the design
 
-1. **The town stays.** All four missions are played in one town, and everything built carries over. This is what stops the rebuilding from feeling repetitive.
+1. **The town stays.** All four missions are played in one town, and everything built carries over, with the goods left on stalls and piles. This is what stops the rebuilding from feeling repetitive.
 2. **Chapter 2 opens after level 6** of Chapter 1.
 3. **Raids stop factories but never destroy them.** Only rails, walls and gates break.
 4. **Mission 1 is built first** and played by real people before the rest is started.

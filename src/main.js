@@ -128,7 +128,7 @@ function pause(on) {
 function leave(to) { $('hud').hidden = true; $('teach').hidden = true; $('card').hidden = true; clearMarks(); $('banner').classList.remove('on'); demo(); show(to); }
 function finishTown() {
   const l = game.level, W = save.works, won = game.over === 'win', marks = game.marks(), stars = won ? game.stars() : 0, before = W.stars[l.n] || 0, gain = reward(l.worth, Math.max(0, stars - before), won);
-  if (won) { W.stars[l.n] = Math.max(before, stars); if (!before) W.towns[l.n + 1] = game.snapshot(); } // a replay never changes the town the next mission starts from
+  if (won) { W.stars[l.n] = Math.max(before, stars); if (!before) W.towns[l.n + 1] = game.snapshot(); else if (W.towns[l.n + 1]) W.towns[l.n + 1].stock ??= game.snapshot().stock; } // a replay never changes the town the next mission starts from, but it fills the stalls of a town saved before stalls were kept
   $('endStars').innerHTML = starRow(stars); $('endTitle').textContent = won ? l.won : 'The hall has fallen';
   const missed = [marks.hall ? '' : 'Keep the hall above 95% health', marks.folk === false ? `${marks.hall ? 'Serve' : 'serve'} customers before they give up` : '', marks.rats === false ? `${marks.hall ? 'Let' : 'let'} no Packrat escape with your goods` : ''].filter(Boolean).join(' and ');
   $('endText').textContent = !won ? TOWN_TIPS[Math.floor(Math.random() * TOWN_TIPS.length)] : missed ? `${missed} for three stars.` : l.star === 'rats' ? 'Nothing stolen, and not a scratch on the hall.' : 'Every customer served, and not a scratch on the hall.';
