@@ -946,6 +946,7 @@ export class Game {
     if (d.skill === 'summon') { summon('grunt', 4); e.sk = 8; }
     else if (d.skill === 'riders') { summon('rider', 2); e.sk = 9; }
     else if (d.skill === 'shift') { slam(); e.sk = 9; }
+    else if (d.skill === 'stomp') { slam(); e.sk = 7; }
     else if (d.skill === 'roar') { e.n = (e.n || 0) + 1; if (e.n % 2) summon('wolf', 3); else slam(); e.sk = 6; }
     else if (d.skill === 'archon') { e.n = (e.n || 0) + 1; if (e.n % 2) slam(); else for (let i = 0; i < 2; i++) freeze(15, 4); if (e.shield <= 0 && e.n % 4 === 0) { e.shield = e.maxShield * 0.5; this.emit('heal', { x: e.x, z: e.z, r: 2 }); } e.sk = 6; }
     else if (d.skill === 'slam') { slam(); if (e.shield <= 0) { e.shield = e.maxShield * 0.6; this.emit('heal', { x: e.x, z: e.z, r: 2 }); } e.sk = 7; }

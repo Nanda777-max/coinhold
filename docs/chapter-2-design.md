@@ -1,6 +1,6 @@
 # Chapter 2: The Works
 
-Status: approved. The chapter screen and missions 1, 2 and 3 are built. Mission 3 is waiting to be played. Mission 4 is not started.
+Status: approved. The chapter screen and all four missions are built. Missions 3 and 4 are waiting to be played.
 
 ![The town, and what each mission adds](chapter-2-town.svg)
 
@@ -76,13 +76,17 @@ No drawing by hand. A pad between two buildings asks for 24 wood; the track then
 | | 1. First Market | 2. Broken Bridge | 3. Iron Line | 4. Iron Giant |
 | --- | --- | --- | --- | --- |
 | Season | Spring | Summer | Autumn | Winter |
-| Goal | Sell 60 goods | Bring 40 planks to the bridge | Join all three rail links, then load 20 iron on the train | Forge three cannon parts, 20 iron and 10 planks each |
+| Goal | Sell 60 goods | Bring 40 planks to the bridge | Join all three rail links, then load 20 iron on the train | Forge three cannon parts, 20 iron and 8 planks each |
 | Adds | Wood yard, wood and meat counters, camp | Sawmill, plank counter, the bridge | East bank, mine, forge, iron counter, station, rails | Cannon works, giant cannon |
 | Raids from | North | North, and east once the bridge stands | North and east | North and east |
 | New enemy | Wolf, Boar | Packrat: steals goods and runs | Rail Beetle: breaks rails | Iron Giant: arrows and towers cannot hurt it |
 | Last raid | A bear | Two bears | Beetles from the east with a big pack | The Giant. Each cannon part gives one shot, and three shots bring it down |
 
 Sixty goods, not the thirty first suggested: with thirty, mission 1 ended after about one raid.
+
+## Measured length of mission 4
+
+Six runs per skill of the test player, with the bag for 16 and bow level 2; all 18 runs won. Quick player 6:25 with 3.7 raids, average player 8:24 with 4.8 raids, slow player 8:54 with 5.2 raids. A part takes 8 planks instead of the planned 10, because planks were what everybody waited for. Whoever never fires the cannon loses the hall.
 
 ## Measured length of mission 3
 

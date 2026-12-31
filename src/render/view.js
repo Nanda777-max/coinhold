@@ -416,7 +416,9 @@ export class View {
     let want = stage; const wide = this.cam.aspect; want = Math.max(want, (wide < 1 ? 21 : 28) / (2 * half * wide));
     if (idle) want *= 1.06;
     this.dist += (want - this.dist) * Math.min(1, dt * 1.6);
-    const [ix, iz] = g.layout.fx([6, 5]), tx = idle ? ix + Math.sin(t * 0.09) * 5 : h.x + h.vx * 0.16, tz = idle ? iz + Math.cos(t * 0.11) * 3 : h.z + h.vz * 0.16;
+    let lean = 0; // while the Giant walks the camera looks further north, so its head stays in the picture
+    if (!idle && g.armed && g.titan) lean = 1; this.lean = (this.lean || 0) + (lean - (this.lean || 0)) * Math.min(1, dt * 2);
+    const [ix, iz] = g.layout.fx([6, 5]), tx = idle ? ix + Math.sin(t * 0.09) * 5 : h.x + h.vx * 0.16, tz = idle ? iz + Math.cos(t * 0.11) * 3 : h.z + h.vz * 0.16 - this.lean * (this.cam.aspect < 1 ? 10 : 6.5);
     const k = 1 - Math.exp(-dt * (idle ? 1.2 : 7)); this.look.x += (tx - this.look.x) * k; this.look.z += (tz - this.look.z) * k;
     this.shake = Math.max(0, this.shake - dt * 1.6); const sh = this.calm ? 0 : this.shake * this.shake * 1.4;
     this.cam.position.set(this.look.x + (Math.random() - 0.5) * sh, Math.sin(PITCH) * this.dist, this.look.z + Math.cos(PITCH) * this.dist + (Math.random() - 0.5) * sh);
@@ -573,7 +575,7 @@ export class View {
     const g = this.g, ok = (f) => (f > 0.55 ? [0.09, 0.62, 0.1] : f > 0.28 ? [0.9, 0.5, 0.04] : [0.8, 0.03, 0.04]);
     for (const q of g.gates) if (q.live && !q.broken && (q.hp < q.maxHp - 0.5 || q.hit < 3)) { const f = q.hp / q.maxHp; this.bar(q.x, 2.9, q.z, 3.1, f, ok(f), 0.28); }
     for (const e of g.enemies) {
-      if (e.d.boss) { const y = e.d.bar || e.type === 'khan' || e.type === 'archon' ? 4.9 : 4.4; this.bar(e.x, y, e.z, 3.6, e.hp / e.maxHp, [0.8, 0.03, 0.04], 0.34); if (e.maxShield) this.bar(e.x, y + 0.5, e.z, 3.6, e.shield / e.maxShield, [0.2, 0.6, 1], 0.16); } else if (e.hp > e.maxHp * 1.05) this.bar(e.x, e.d.r * 2.9 * (e.fat || 1) + 0.6, e.z, 1.3, e.hp / e.maxHp - 1, [0.1, 0.75, 0.12], 0.16); // green: extra health from the wrong magic
+      if (e.d.boss) { const y = e.d.bar || e.type === 'khan' || e.type === 'archon' ? 4.9 : 4.4; this.bar(e.x, e.d.iron ? e.d.bar : y, e.z, 3.6, e.hp / e.maxHp, [0.8, 0.03, 0.04], 0.34); if (e.d.iron) for (const s of [-0.6, 0.6]) this.barB.put(e.x + s, e.d.bar, e.z, camQ, 0.09, 0.4, 1, 0.012, 0.02, 0.03); /* one third for each shot */ if (e.maxShield) this.bar(e.x, y + 0.5, e.z, 3.6, e.shield / e.maxShield, [0.2, 0.6, 1], 0.16); } else if (e.hp > e.maxHp * 1.05) this.bar(e.x, e.d.r * 2.9 * (e.fat || 1) + 0.6, e.z, 1.3, e.hp / e.maxHp - 1, [0.1, 0.75, 0.12], 0.16); // green: extra health from the wrong magic
       else if (e.hp < e.maxHp && e.d.r > 0.58) this.bar(e.x, e.d.fly ? 3.7 : e.type === 'ram' ? 3.6 : 2.6, e.z, 1.3, e.hp / e.maxHp, [0.8, 0.03, 0.04], 0.14);
     }
     const h = g.hero; if (h.down <= 0 && h.hp < h.maxHp - 1) this.bar(h.x, 0.35, h.z + 0.95, 1.5, h.hp / h.maxHp, ok(h.hp / h.maxHp), 0.16);

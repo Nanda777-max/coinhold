@@ -22,10 +22,11 @@ Then open http://localhost:5230. There is nothing to install and no build step.
 
 ### Chapter 2: The Works
 
-Meant to open after level 6 (`WORKS_UNLOCK` in `src/works/data.js`, set to 0 while it is being tested). Three missions so far: First Market; Broken Bridge, where you saw planks, mend a bridge and chase thieves; and Iron Line, where you cross that bridge, build a mine and a forge, lay rails and load a train. Mission 2 starts with the town you built in mission 1, with the goods you left on the stalls.
+Meant to open after level 6 (`WORKS_UNLOCK` in `src/works/data.js`, set to 0 while it is being tested). Four missions: First Market; Broken Bridge, where you saw planks, mend a bridge and chase thieves; Iron Line, where you cross that bridge, build a mine and a forge, lay rails and load a train; and Iron Giant, where you forge a cannon and shoot a giant with it. Mission 2 starts with the town you built in mission 1, with the goods you left on the stalls.
 
 - **Chop:** stand next to a tree. It works during a raid too, as long as no enemy is near. You carry up to 12 goods besides your coins.
 - **Bigger bag:** one bag holds all goods, in any mix. Winning mission 1 puts a bag for 16 in the armory, winning mission 2 one for 20 (`BAGS` in `src/works/data.js`).
+- **Giant cannon:** in mission 4, Iron Giant, the cannon works forge three parts from 20 iron and 8 planks each. Only this cannon hurts the Giant. Stand behind it to fire; three shots bring the Giant down.
 - **Rails:** a rail tile lays a track and a cart carries the goods. Rail Beetles break the crossing; mend it with 5 wood.
 - **Sell:** put wood or meat on a stall and stand behind it. A hired seller serves for you.
 - **Pay in wood:** tiles that show a log take wood instead of coins.

@@ -4,6 +4,7 @@ import { Geo, seeded } from './geo.js';
 import { TOWN } from './town-models.js';
 import { bridge } from './models.js';
 import { lineDist } from '../layout.js';
+import { WORKS } from '../works/data.js';
 
 const UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), rot = (x, y, z) => q.setFromEuler(e.set(x, y, z, 'YXZ'));
 const FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
@@ -16,6 +17,7 @@ export class TownView {
     if (N && x > N.x[0] - 2 && x < N.x[1] + 2 && z > N.z[0] - 2 && z < N.z[1] + 2) return false;
     if (Object.values(g.rails || {}).some((r) => r.nearest(x, z).d < 2)) return false;
     if (N && [S.mineOut, S.miner, S.forgeIn, S.forgeOut, S.smelter].some((p) => Math.hypot(p[0] - x, p[1] - z) < 3)) return false;
+    if (S.cannon && [S.cannon, S.gunner, S.cast, S.castIn].some((p) => Math.hypot(p[0] - x, p[1] - z) < 5)) return false;
     return !(x > -19 && x < 12.4 && z > -13 && z < 19.5) && !(x > F.x[0] - 2.4 && x < 9 && z > F.z[0] - 2.4 && z < F.z[1] + 3);
   }
   load() {
@@ -31,6 +33,7 @@ export class TownView {
     patch(x0 - 0.2, z - 3.6, x1 + 0.2, 16.5, 0.017, B.roadEdge); patch(x0, z - 3.4, x1, 16.3, 0.03, B.road);
     patch(F.x[0] - 2, F.z[0] - 2, F.x[1] + 1.6, F.z[1] + 1.8, 0.006, B.forest || '#3f9a74', 4);
     const N = g.level.town.grove; if (N) patch(N.x[0] - 1.6, N.z[0] - 1.6, N.x[1] + 1.6, N.z[1] + 1.8, 0.006, B.forest, 3);
+    const yard = g.layout.spots.cannon; if (yard) { patch(2.7, -22.6, 13.9, -13, 0.012, B.roadEdge, 3); patch(2.9, -22.4, 13.7, -13.2, 0.02, B.road, 3); }
     const put = (fn, x, zz, ry = 0) => { const geo = new Geo(Math.round(Math.abs(x * 13 + zz * 7)) + 1); fn(geo); const m = v.mesh(geo, x, zz); m.rotation.y = ry; return m; };
     put(TOWN.arch, -0.8, 17); this.ruin = put(TOWN.broken, 14.6, 0.2);
     this.span = null; this.laid = -1; this.deck = null;
@@ -40,8 +43,8 @@ export class TownView {
     this.torn = null; if (g.crossing) { const c = g.crossing; put(TOWN.crossing, c.x + 1.7, c.z + 2.6); put(TOWN.crossing, c.x - 1.7, c.z - 2.4); }
     // spring flowers
     const r = seeded(12), fl = new Geo(4), hues = ['#ffd1e3', '#fff3b0', '#ffffff', '#c9b6ff'];
-    for (let i = 0; i < 260; i++) { const x = (r() - 0.5) * 90, zz = (r() - 0.5) * 80; if (Math.hypot(x, zz) < 6 || [...g.roads, ...g.layout.lanes].some((k) => k.nearest(x, zz).d < 2.3) || (x > x0 && x < x1 && zz > z - 4 && zz < 17) || g.layout.water.road.nearest(x, zz).d < 2.8 || Object.values(g.rails).some((k) => k.nearest(x, zz).d < 1)) continue; fl.ball(0.11, hues[i % 4], x, 0.16, zz, { d: 0, lo: 1 }); fl.box(0.03, 0.16, 0.03, '#2b9476', x, 0.07, zz); }
-    v.mesh(fl, 0, 0).castShadow = false;
+    for (let i = 0; i < (B.name === 'Winter' ? 0 : 260); i++) { const x = (r() - 0.5) * 90, zz = (r() - 0.5) * 80; if (Math.hypot(x, zz) < 6 || [...g.roads, ...g.layout.lanes].some((k) => k.nearest(x, zz).d < 2.3) || (x > x0 && x < x1 && zz > z - 4 && zz < 17) || g.layout.water.road.nearest(x, zz).d < 2.8 || Object.values(g.rails).some((k) => k.nearest(x, zz).d < 1)) continue; fl.ball(0.11, hues[i % 4], x, 0.16, zz, { d: 0, lo: 1 }); fl.box(0.03, 0.16, 0.03, '#2b9476', x, 0.07, zz); }
+    if (fl.pos.length) v.mesh(fl, 0, 0).castShadow = false;
   }
   event(ev) {
     const { v, g } = this;
@@ -53,11 +56,17 @@ export class TownView {
         this.racks(g.mill, put);
       } else if (a.t === 'mineOre') { put(TOWN.mine, ev.x, ev.z, 2.6); this.racks(g.mine, put); }
       else if (a.t === 'forge') { put(TOWN.forge, ev.x, ev.z, 2.4); this.racks(g.forge, put); }
+      else if (a.t === 'cast') { put(TOWN.works, ev.x, ev.z, 2.6); const d = g.cast.drop; for (const s of [-0.95, 0.95]) put(TOWN.rack, d.x + s, d.z, 1.1); this.spots.cast = v.spot(d.x, d.z); }
+      else if (a.t === 'cannon') { put(TOWN.battery, ev.x, ev.z, 2.6); this.spots.gun = v.spot(g.cannon.stand.x, g.cannon.stand.z); }
       else if (a.t === 'rail') this.lay(a.link, put); else if (a.t === 'bridge') { this.ruin.visible = false; const p = g.roads[1].at(this.span[0], {}), q2 = g.roads[1].at(this.span[1], {}); v.beam((p.x + q2.x) / 2, 0, 2.6); v.puff((p.x + q2.x) / 2, 0, 16, 2.6); }
       else if (a.t === 'yard') { const p = g.yard.pile; put(TOWN.yard, ev.x, ev.z, 2); put(TOWN.rack, p.x, p.z, 1.2); this.spots.yard = v.spot(p.x, p.z); }
     } else if (ev.type === 'haul') { for (let i = 0; i < Math.min(4, ev.n); i++) this.fly.push({ good: ev.good, a: ev.from || this.pack(), b: ev.to, t: -i * 0.05, T: 0.28 }); }
     else if (ev.type === 'chop') { v.debris(ev.x, 0.7, ev.z + 0.3, [0.85, 0.6, 0.32], ev.down ? 9 : 3, 3.4, 0.16); v.debris(ev.x, 2.1, ev.z, [0.25, 0.55, 0.16], ev.down ? 12 : 2, 2.6, 0.2, 7); if (ev.down) v.puff(ev.x, ev.z, 7, 0.9); }
     else if (ev.type === 'forge') { v.debris(ev.x - 0.4, 0.9, ev.z - 1.4, [1, 0.6, 0.15], 4, 3, 0.1); v.puff(ev.x - 0.6, ev.z - 2.9, 2, 0.5, 3.7); }
+    else if (ev.type === 'cast') { v.debris(ev.x, 0.9, ev.z - 2.4, [1, 0.6, 0.15], 6, 4, 0.12); v.puff(ev.x - 1.3, ev.z - 3.5, 2, 0.6, 4.8); }
+    else if (ev.type === 'part') { v.beam(ev.fx, ev.fz, 2); v.beam(ev.x, ev.z, 2.6); v.puff(ev.x, ev.z, 14, 2.2); v.spark(ev.x, 2.2, ev.z, [1, 0.7, 0.2], 1, 5, 0.6, 'star'); }
+    else if (ev.type === 'cannonFire') { const s = Math.sin(ev.face), c = Math.cos(ev.face), x = ev.x + s * 2.6, z = ev.z + c * 2.6; v.puff(x, z, 18, 1.4, 2.4); v.spark(x, 2.6, z, [1, 0.6, 0.15], 1.6, 6, 0.3, 'star'); v.debris(x, 2.6, z, [1, 0.6, 0.15], 14, 8, 0.18); v.shake = Math.max(v.shake, 0.7); }
+    else if (ev.type === 'crack') { v.debris(ev.x, 3, ev.z, [0.45, 0.48, 0.58], 30, 9, 0.34); v.debris(ev.x, 3, ev.z, [1, 0.55, 0.12], 12, 7, 0.2); v.puff(ev.x, ev.z, 16, 2.4); v.spark(ev.x, 3, ev.z, [1, 0.8, 0.4], 1.5, 9, 0.45, 'ring'); v.shake = Math.max(v.shake, 0.9); }
     else if (ev.type === 'dig') v.debris(ev.x, 0.8, ev.z - 1, [0.4, 0.33, 0.42], 4, 3, 0.16);
     else if (ev.type === 'chew') { v.debris(ev.x, 0.4, ev.z, [0.6, 0.65, 0.75], 5, 4, 0.13); v.spark(ev.x, 0.5, ev.z, [1, 0.7, 0.2], 0.4, 1.8, 0.16, 'star'); }
     else if (ev.type === 'railBreak') { this.piece.visible = false; this.torn.visible = true; v.debris(ev.x, 0.5, ev.z, [0.55, 0.4, 0.28], 22, 7, 0.3); v.puff(ev.x, ev.z, 12, 1.5); v.shake = Math.max(v.shake, 0.4); }
@@ -119,6 +128,30 @@ export class TownView {
     this.steam = (this.steam || 0) - dt; if (this.steam <= 0 && this.train[0].visible) { this.steam = T.st === 'wait' ? 0.9 : 0.16; road.at(T.s + 0.65, P); v.puff(P.x, P.z, 1, 0.4, 2.6); }
   }
 
+  works(dt, t) { // the cannon works and the giant cannon
+    const { v, g } = this, k = g.cast, c = g.cannon;
+    if (k) {
+      const heap = (good, x, n) => { for (let i = 0; i < n; i++) this.item(good, x - 0.72 + (i % 6) * 0.29, 0.22 + Math.floor(i / 6) * H[good], k.drop.z, Math.PI / 2, 1.05); };
+      heap('iron', k.drop.x - 0.95, k.iron); heap('planks', k.drop.x + 0.95, k.planks); this.spots.cast.visible = ['iron', 'planks'].some((q) => g.hero.goods[q] > 0 && g.lacks(q) > 0);
+      for (const f of k.men) if (!f.hid) v.need('smelter').push(f.x, f.hop + (f.moving ? Math.abs(Math.sin(f.walk)) * 0.07 : 0), f.z, f.face, 1, f.walk, f.moving ? 1 : 0, f.atk);
+      if (k.t !== null) v.bar(k.x, 4.6, k.z - 1.5, 2.4, k.t / WORKS.cast.every, [1, 0.45, 0.05], 0.26);
+    }
+    if (!c) return;
+    const one = (fn) => { const geo = new Geo(29); fn(geo); return v.mesh(geo, c.x, c.z); };
+    this.gun ||= []; while (this.gun.length < k?.parts) { const m = one(TOWN['part' + (this.gun.length + 1)]); this.gun.push(m); v.pops.push({ o: m, t: 0 }); }
+    for (const m of this.gun) { const b = c.kick * 0.7; m.rotation.y = c.face; m.position.set(c.x - Math.sin(c.face) * b, 0.35, c.z - Math.cos(c.face) * b); }
+    this.balls ||= [0, 1, 2].map(() => one(TOWN.shot)); const left = (k?.parts || 0) - c.shots; this.balls.forEach((m, i) => { m.visible = i < left; m.position.set(c.x + 2.5, i < 2 ? 0.36 : 0.9, c.z + (i < 2 ? i * 0.74 - 0.37 : 0) + 0.6); });
+    this.flying ||= one(TOWN.shot); this.flying.visible = !!c.ball;
+    if (c.ball) { const b = c.ball, q = Math.min(1, b.t / b.T); this.flying.position.set(b.x + (b.e.x - b.x) * q, 2.7 + q * 0.5 + Math.sin(q * Math.PI) * 1.6, b.z + (b.e.z - b.z) * q); v.spark(this.flying.position.x, this.flying.position.y, this.flying.position.z, [1, 0.6, 0.2], 0.5, 0.1, 0.25); }
+    const ready = g.armed && !!g.titan; this.spots.gun.visible = ready;
+    if (ready) {
+      const s = 2.6 + Math.sin(t * 7) * 0.3; v.ringB.put(c.stand.x, 0.14, c.stand.z, FLAT, s, s, 1, 1, 0.6, 0.1);
+      if (c.fuse > 0) v.bar(c.x, 4.4, c.z, 2.8, c.fuse / WORKS.cannon.fuse, [1, 0.45, 0.05], 0.32);
+      if (c.manned && Math.random() < 0.6) v.spark(c.x - Math.sin(c.face) * 0.9, 2.8, c.z - Math.cos(c.face) * 0.9, [1, 0.7, 0.2], 0.5, 0.1, 0.25, 'star');
+    }
+    const e = g.titan; if (e && Math.random() < dt * 7) for (const s of [-1, 1]) v.puff(e.x + Math.cos(e.face) * 0.55 * s - Math.sin(e.face) * 0.9, e.z - Math.sin(e.face) * 0.55 * s - Math.cos(e.face) * 0.9, 1, 0.3, 5.2);
+  }
+
   frame(dt, t) {
     const { v, g } = this, h = g.hero;
     // the forest
@@ -148,7 +181,7 @@ export class TownView {
     const heap = (p, k) => { for (let i = 0; i < p.n; i++) this.item(k, p.x - 0.72 + (i % 6) * 0.29, 0.22 + Math.floor(i / 6) * H[k], p.z, Math.PI / 2, 1.05); };
     if (g.mill) { this.turn = (this.turn || 0) + dt * (g.mill.busy > 0 ? 22 : 0); this.blade.rotation.z = -this.turn; }
     if (g.dock) { heap(g.dock, 'iron'); this.spots.dock.visible = g.dock.n > 0 && g.room > 0; }
-    this.rails(dt, t);
+    this.rails(dt, t); this.works(dt, t);
     for (const m of g.machines) {
       if (m.in) { heap(m.in, m.use); this.spots[m.job + 'in'].visible = h.goods[m.use] > 0; }
       heap(m.out, m.make); this.spots[m.job + 'out'].visible = m.out.n > 0 && g.room > 0;

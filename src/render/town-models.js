@@ -53,6 +53,17 @@ Object.assign(UNITS, {
     g.limb(0.5, 0.9, 0, -0.5, () => { for (const s of [-1, 1]) { g.box(0.12, 0.12, 0.5, '#b9c0d4', s * 0.26, 0.42, 1.22, { ry: s * 0.25, top: '#fff' }); g.box(0.1, 0.1, 0.32, '#b9c0d4', s * 0.18, 0.42, 1.52, { ry: -s * 0.7, top: '#fff' }); } });
     for (const s of [-1, 1]) g.cyl(0.025, 0.025, 0.6, D, s * 0.2, 1.05, 0.95, { rx: 0.7, rz: -s * 0.4 });
   },
+  giant(g) { // old armour with a furnace inside, snow on its shoulders
+    const C = '#6f778d', D = '#3b4053', L = '#b4bdd0', F = '#ff8a2a', S = '#f4faff';
+    for (const s of [-1, 1]) g.limb(2.1, 0, 0.45 * s, 0, () => { g.box(0.78, 1.5, 0.82, C, s * 0.66, 1.25, 0, { lo: 0.65, top: L }); g.ball(0.45, D, s * 0.66, 1.5, 0.2, { d: 0, top: L }); g.box(1.0, 0.5, 1.35, D, s * 0.66, 0.25, 0.14, { top: L }); });
+    g.box(2.0, 0.55, 1.2, D, 0, 2.15, 0, { top: L }); g.ball(1.35, C, 0, 3.25, 0, { d: 1, kx: 1.15, ky: 0.95, kz: 0.88, lo: 0.6, top: L });
+    g.box(1.1, 0.9, 0.24, D, 0, 3.0, 1.08); g.box(0.84, 0.64, 0.1, F, 0, 3.0, 1.2, { lo: 1, top: '#ffd04a' }); for (const x of [-0.24, 0, 0.24]) g.box(0.08, 0.7, 0.08, D, x, 3.0, 1.27);
+    for (const s of [-1, 1]) {
+      g.ball(0.74, D, s * 1.62, 4.0, 0, { d: 1, top: S }); g.cyl(0.17, 0.22, 1.3, D, s * 0.55, 4.35, -0.85, { rx: -0.25, top: '#1d2030' }); for (const y of [2.4, 3.9]) g.ball(0.09, GOLD, s * 0.8, y, 0.98, { d: 0 });
+      g.limb(3.9, 0, -0.35 * s, s > 0 ? -1.7 : -1.1, () => { g.box(0.62, 1.4, 0.68, C, s * 1.82, 3.05, 0.1, { lo: 0.65, top: L }); g.box(0.76, 0.3, 0.82, GOLD, s * 1.84, 2.45, 0.16); g.ball(0.62, D, s * 1.86, 1.95, 0.24, { d: 1, top: L }); });
+    }
+    g.box(1.0, 0.86, 0.95, C, 0, 4.7, 0.2, { lo: 0.7, top: S }); g.box(0.78, 0.16, 0.1, '#ffc24a', 0, 4.78, 0.69, { lo: 1, top: '#fff0b0' }); g.box(0.14, 0.42, 0.12, D, 0, 4.5, 0.7); g.box(0.2, 0.34, 1.0, RED, 0, 5.26, 0.16, { top: '#ff8f7a' });
+  },
   smelter(g) {
     legs(g, DARK, 0.13, 0.34);
     g.cyl(0.26, 0.37, 0.52, '#7c8499', 0, 0.6, 0, { lo: 0.65 }); g.box(0.46, 0.6, 0.06, '#6b4636', 0, 0.54, 0.33, { rx: -0.16 });
@@ -135,6 +146,29 @@ export const TOWN = {
     g.box(0.5, 0.4, 0.5, WOOD2, 0.95, 0.4, 0.6); g.box(0.95, 0.24, 0.34, IRON, 0.95, 0.74, 0.6, { top: '#a5abc2' });
     for (const x of [0.4, 1.4]) g.box(0.16, 1.9, 0.16, WOOD2, x, 1.05, -1.0); for (let i = 0; i < 4; i++) g.box(1.5, 0.09, 0.44, WOOD, 0.95, 2.0 - i * 0.1, -1.1 + i * 0.4, { rx: 0.22, vary: 0.1, top: i % 2 ? WOODL : '#a8725c' });
   },
+  works(g) { // the cannon works, door to the south
+    g.box(4.0, 0.2, 3.4, '#8f8794', 0, 0.1, 0, { top: '#c4bccb' });
+    for (const s of [-1, 1]) g.box(0.5, 2.3, 2.6, '#857a8c', s * 1.55, 1.3, -0.1, { lo: 0.65, top: '#c2b4bf' }); g.box(3.4, 2.3, 0.5, '#75697c', 0, 1.3, -1.3, { lo: 0.65 });
+    g.box(2.5, 1.7, 0.2, '#2c2230', 0, 1.05, -0.9); g.ball(0.7, '#ff9a3a', 0, 0.75, -0.7, { d: 0, lo: 1, top: '#ffd04a' }); g.box(1.5, 0.5, 0.7, '#5b4a5e', 0, 0.45, -0.1, { top: '#8d7f92' });
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(4.3, 0.14, 0.72, '#4d5a78', 0, 3.32 - i * 0.3, -0.1 + s * (0.32 + i * 0.56), { rx: s * 0.5, vary: 0.08, top: '#f4faff' });
+    for (const [x, h] of [[-1.35, 1.9], [1.35, 1.4]]) { g.cyl(0.32, 0.42, h, '#75677a', x, 2.8 + h / 2, -0.9, { n: 8, lo: 0.7, top: '#3a3036' }); g.cyl(0.42, 0.38, 0.18, '#a597a8', x, 2.8 + h, -0.9, { n: 8 }); }
+    g.box(0.18, 3.1, 0.18, WOOD2, 2.1, 1.55, 1.3); g.box(0.16, 0.16, 1.9, WOOD, 2.1, 3.05, 0.75, { top: WOODL }); g.cyl(0.03, 0.03, 1.1, DARK, 2.1, 2.45, 0.1); g.cyl(0.3, 0.24, 0.42, IRON, 2.1, 1.75, 0.1, { top: '#ffb04a' }); // crane with a ladle
+  },
+  battery(g) { // round stone base the cannon turns on
+    g.cyl(2.0, 2.2, 0.42, '#8f8794', 0, 0.21, 0, { n: 12, lo: 0.65, top: '#c4bccb' }); g.cyl(1.45, 1.5, 0.14, '#5b4a5e', 0, 0.48, 0, { n: 12, top: '#8d7f92' }); g.cyl(0.36, 0.4, 0.2, GOLD, 0, 0.6, 0, { n: 8 });
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52; g.cyl(0.16, 0.2, 0.7, '#75697c', Math.sin(a) * 1.85, 0.7, Math.cos(a) * 1.85, { n: 6, top: '#f4faff' }); }
+  },
+  part1(g) { // carriage
+    for (const s of [-1, 1]) { g.cyl(0.78, 0.78, 0.2, WOOD2, s * 0.86, 0.98, 0.3, { rz: Math.PI / 2, n: 12, top: WOODL }); g.cyl(0.26, 0.26, 0.28, GOLD, s * 0.9, 0.98, 0.3, { rz: Math.PI / 2, n: 8 }); g.box(0.24, 0.62, 2.3, WOOD, s * 0.55, 1.2, -0.2, { rx: 0.16, top: WOODL }); }
+    g.box(1.3, 0.2, 0.3, IRON, 0, 1.0, 0.3); g.box(1.2, 0.2, 0.34, WOOD2, 0, 0.92, -1.15);
+  },
+  part2(g) { // barrel, nose up and to +z
+    g.cyl(0.42, 0.58, 2.9, '#4a5068', 0, 2.0, 0.55, { rx: Math.PI / 2 - 0.3, n: 12, lo: 0.65, top: '#1d2030' }); for (const [y, z, r] of [[1.72, -0.35, 0.64], [2.05, 0.7, 0.56]]) g.cyl(r, r, 0.2, IRON, 0, y, z, { rx: Math.PI / 2 - 0.3, n: 12 });
+  },
+  part3(g) { // breech and golden muzzle
+    g.ball(0.66, '#4a5068', 0, 1.55, -0.95, { d: 1, lo: 0.65, top: '#8d97ae' }); g.ball(0.2, GOLD, 0, 1.42, -1.62, { d: 0 }); g.cyl(0.6, 0.54, 0.34, GOLD, 0, 2.42, 1.86, { rx: Math.PI / 2 - 0.3, n: 12, top: '#1d2030' }); g.cyl(0.68, 0.68, 0.16, GOLD, 0, 1.62, -0.68, { rx: Math.PI / 2 - 0.3, n: 12 }); g.cyl(0.05, 0.05, 0.4, '#ffe9b0', 0, 2.3, -0.9);
+  },
+  shot(g) { g.ball(0.36, '#33384c', 0, 0, 0, { d: 1, lo: 0.6, top: '#8d97ae' }); },
   station(g) { // flat, so whoever loads the train can stand on it
     for (let i = 0; i < 9; i++) g.box(1.9, 0.1, 0.56, WOOD, 0, 0.05, -2.4 + i * 0.6, { vary: 0.1, top: i % 2 ? WOODL : '#c18e72' });
     g.box(0.12, 2.3, 0.12, WOOD2, -0.8, 1.15, 2.5); g.box(0.9, 0.42, 0.08, '#2f63e0', -0.5, 2.1, 2.52, { lo: 0.9 }); g.box(0.6, 0.08, 0.09, WHITE, -0.5, 2.1, 2.54, { lo: 1 });

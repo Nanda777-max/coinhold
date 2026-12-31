@@ -17,7 +17,7 @@ export class Works extends Game {
     hero.goods = Object.fromEntries(Object.keys(GOODS).map((k) => [k, 0])); hero.move = 0; hero.chop = 0; hero.tree = null;
     this.counters = {}; this.folk = []; this.loot = []; this.jobs = []; this.yard = null;
     this.sold = 0; this.angry = 0; this.final = false; this.met = false;
-    this.mill = null; this.mine = null; this.forge = null; this.dock = null; this.machines = []; // dock: the pile of iron at the station
+    this.mill = null; this.mine = null; this.forge = null; this.dock = null; this.machines = []; this.cast = null; this.cannon = null; // dock: the pile of iron at the station
     this.links = {}; this.train = null; this.loaded = 0; this.taken = 0; this.lastT = level.last || WORKS.last;
     this.bridge = this.pads.find((p) => p.act.t === 'bridge') || null; this.bridged = false;
     this.waveTotal = Infinity; this.waveT = WORKS.first;
@@ -52,8 +52,8 @@ export class Works extends Game {
   get room() { return this.carry - this.load; }
   takes(good) { if (good !== 'meat') return this.room > 0; const c = this.counters[good]; return this.room > 0 && !!c && this.hero.goods[good] < WORKS.stock - c.stock; } // what no stall can hold stays on the ground, so it never blocks the bag
   get calm() { return this.quiet && this.waveT > WORKS.horn && !this.over; }
-  get goal() { const g = this.level.goal; return g.sell || g.planks || g.iron; }
-  get got() { const g = this.level.goal; return Math.min(this.goal, g.sell ? this.sold : g.planks ? this.bridge.paid : this.loaded); }
+  get goal() { const g = this.level.goal; return g.sell || g.planks || g.iron || g.parts; }
+  get got() { const g = this.level.goal; return Math.min(this.goal, g.sell ? this.sold : g.planks ? this.bridge.paid : g.parts ? this.cast?.parts || 0 : this.loaded); }
   get sides() { return this.bridged ? ['north', 'east'] : ['north']; } // where the last raid comes from
   get from() { return this.final || this.level.both ? this.sides : ['north']; } // where the next raid comes from
   get joined() { return Object.values(this.links).filter((l) => l.def.main).length; } // how many of the three links lie
@@ -89,19 +89,27 @@ export class Works extends Game {
       const S = this.layout.spots; this.mine = this.machine('dig', p, S.miner, null, S.mineOut); this.mine.inside = true;
     } else if (a.t === 'forge') {
       const S = this.layout.spots; this.forge = this.machine('forge', p, S.smelter, S.forgeIn, S.forgeOut); this.forge.inside = true;
-    } else if (a.t === 'rail') this.lay(a.link);
+    } else if (a.t === 'cast') {
+      const S = this.layout.spots; this.cast = { job: 'cast', x: S.caster[0], z: S.caster[1], max: 1, men: [], inside: true, drop: { x: S.castIn[0], z: S.castIn[1] }, iron: 0, planks: 0, parts: 0, t: null }; // t: seconds the part on the anvil has been worked on
+      this.jobs.push(this.cast); this.blocks.push([p.x, p.z, 1.9]);
+    } else if (a.t === 'cannon') {
+      const S = this.layout.spots.gunner; this.cannon = { x: p.x, z: p.z, stand: { x: S[0], z: S[1] }, shots: 0, fuse: 0, cool: 0, kick: 0, face: Math.PI, ball: null }; this.blocks.push([p.x, p.z, 1.5]);
+    } else if (a.t === 'mine2') this.mine.max = 2;
+    else if (a.t === 'forge2') this.forge.max = 2;
+    else if (a.t === 'rail') this.lay(a.link);
     else if (a.t === 'saw2') this.mill.max = 2;
     else if (a.t === 'bridge') this.bridged = true;
     else if (a.t === 'seller') this.counters[a.good].seller = { face: 0, atk: 0 };
     super.complete(p);
     if (a.t === 'bridge' && this.level.goal.planks) this.reach();
+    if (a.t === 'cannon' && this.cast?.parts >= WORKS.cast.parts) this.reach();
   }
   machine(kind, p, at, from, to) { // turns what lies on one pile into goods on the other
     const pile = (q) => q && { x: q[0], z: q[1], n: 0 }, m = { ...WORKS[kind], job: kind, x: at[0], z: at[1], max: 1, men: [], in: pile(from), out: pile(to), busy: 0 };
     this.jobs.push(m); this.machines.push(m); this.blocks.push([p.x, p.z, 1.7]); return m;
   }
   fenceHop(x, z) { // no bridge yet: wade
-    if (this.links.iron && this.rails.iron.nearest(x, z).d < 1.1 && this.layout.water.road.nearest(x, z).d < 3) return 0; // the railway has its own bridge
+    if (['iron', 'cast'].some((k) => this.links[k] && this.rails[k].nearest(x, z).d < 1.1) && this.layout.water.road.nearest(x, z).d < 3) return 0; // the railway has its own bridge
     const w = this.layout.water, d = this.bridged ? 9 : w.road.nearest(x, z).d; return d < w.w ? -0.42 * Math.min(1, (w.w - d) * 1.6) : super.fenceHop(x, z);
   }
 
@@ -144,6 +152,14 @@ export class Works extends Game {
       return;
     }
     f.hid = false;
+    if (j === this.cast) { // forges the parts of the giant cannon
+      const C = WORKS.cast; f.st = 'forge'; if (!go(j.x, j.z)) return;
+      f.moving = false; f.face = Math.PI;
+      if (j.t === null) { if (j.parts >= C.parts || j.iron < C.iron || j.planks < C.planks) return; j.iron -= C.iron; j.planks -= C.planks; j.t = 0; }
+      const was = j.t; j.t += dt; f.atk = 0.5 + 0.5 * Math.sin(j.t * 8); if (Math.floor(was / 0.8) !== Math.floor(j.t / 0.8)) this.emit('cast', { x: j.x, z: j.z });
+      if (j.t >= C.every) { j.t = null; j.parts++; const c = this.layout.spots.cannon; this.emit('part', { n: j.parts, x: c[0], z: c[1], fx: j.x, fz: j.z }); if (j.parts >= C.parts && this.cannon) this.reach(); }
+      return;
+    }
     if (j.make) { // works a machine
       f.st = j.job; if (!go(j.x + (i ? 1.5 : 0), j.z)) return;
       f.moving = false; f.face = Math.PI;
@@ -181,7 +197,7 @@ export class Works extends Game {
     for (const t of this.trees) { t.hit += dt; if (t.n <= 0 && (t.t -= dt) <= 0) t.n = WORKS.tree; }
     for (const l of this.loot) l.t += dt;
     for (const m of this.machines) m.busy = Math.max(0, m.busy - dt);
-    this.stepRails(dt);
+    this.stepRails(dt); if (this.cannon) this.stepCannon(dt);
     const h = this.hero, G = h.goods, near = (o, r) => hyp(o.x - h.x, o.z - h.z) < r;
     if (h.down <= 0 && !this.over) {
       this.loot = this.loot.filter((l) => {
@@ -194,12 +210,14 @@ export class Works extends Game {
         const pick = (p, good) => { p.n--; G[good]++; this.emit('haul', { good, n: 1, from: [p.x, 0.5, p.z], to: null }); }, T = this.train, S = this.layout.spots.load;
         // machines are only filled by somebody who stops there: whoever runs past keeps the load
         const put = !h.moving && this.machines.find((m) => m.in &&  G[m.use] > 0 && m.in.n < m.room && near(m.in, REACH)), take = this.machines.find((m) => m.out.n > 0 && this.room > 0 && near(m.out, REACH));
+        const K = this.cast, gives = K && ['iron', 'planks'].find((k) => G[k] > 0 && this.lacks(k) > 0);
         const cut = Object.values(this.links).find((l) => l.cut && G.wood > 0 && near(l.cut, REACH));
         const y = this.yard?.pile, c = Object.values(this.counters).find((q) => near(q.stand, REACH) && G[q.good] > 0 && q.stock < WORKS.stock);
         if (cut) { G.wood--; cut.cut.fix++; this.emit('haul', { good: 'wood', n: 1, from: null, to: [cut.cut.x, 0.2, cut.cut.z] }); if (cut.cut.fix >= WORKS.mend) { this.emit('railFix', { x: cut.cut.x, z: cut.cut.z }); cut.cut = null; } }
         else if (T?.st === 'wait' && G.iron > 0 && !this.met && near({ x: S[0], z: S[1] }, REACH + 0.4)) { G.iron--; this.loaded++; this.emit('haul', { good: 'iron', n: 1, from: null, to: [this.rails.train.at(4).x, 1, S[1]] }); if (this.loaded >= this.goal) { T.st = 'leave'; this.reach(); } }
         else if (c) { G[c.good]--; c.stock++; this.emit('haul', { good: c.good, n: 1, from: null, to: [c.x, 1.2, c.z] }); }
         else if (put) { G[put.use]--; put.in.n++; this.emit('haul', { good: put.use, n: 1, from: null, to: [put.in.x, 0.5, put.in.z] }); }
+        else if (K && near(K.drop, REACH) && !h.moving && gives) { G[gives]--; K[gives]++; this.emit('haul', { good: gives, n: 1, from: null, to: [K.drop.x + (gives === 'iron' ? -0.5 : 0.6), 0.5, K.drop.z] }); }
         else if (take) pick(take.out, take.make);
         else if (this.dock?.n > 0 && this.room > 0 && near(this.dock, REACH)) pick(this.dock, 'iron');
         else if (y && y.n > 0 && this.room > 0 && near(y, REACH + 0.2)) pick(y, 'wood');
@@ -218,15 +236,42 @@ export class Works extends Game {
     for (const c of Object.values(this.counters)) this.stepCounter(c, dt);
     this.stepFolk(dt);
   }
+  // ------------------------------------------------------------ the giant cannon
+  lacks(good) { const c = this.cast, C = WORKS.cast; return c && c.parts + (c.t === null ? 0 : 1) < C.parts ? C[good] - c[good] : 0; } // what the works still take for the next part
+  get armed() { return !!this.cannon && this.got >= WORKS.cast.parts && this.cannon.shots < WORKS.cast.parts; }
+  get titan() { return this.enemies.find((e) => e.d.iron && !e.dead) || null; }
+  stepCannon(dt) { // it turns towards the Giant by itself. Somebody has to stand behind it to light the fuse
+    const c = this.cannon, C = WORKS.cannon, h = this.hero, e = this.titan; c.cool = Math.max(0, c.cool - dt); c.kick = Math.max(0, c.kick - dt * 2.5);
+    const b = c.ball; if (b) { b.t += dt; if (b.t >= b.T) { c.ball = null; if (!b.e.dead) this.crack(b.e); } }
+    c.manned = false; if (!e || !this.armed) { c.fuse = 0; return; }
+    const want = Math.atan2(e.x - c.x, e.z - c.z), d = Math.atan2(Math.sin(want - c.face), Math.cos(want - c.face)); c.face += d * Math.min(1, dt * 4);
+    c.near = hyp(e.x - c.x, e.z - c.z) < C.range;
+    if (!c.near || b || c.cool > 0 || h.down > 0 || hyp(c.stand.x - h.x, c.stand.z - h.z) > REACH + 0.4) return; // whoever steps away finds the fuse as they left it
+    if (c.fuse === 0) this.emit('fuseLit', { x: c.x, z: c.z }); c.manned = true; c.fuse += dt; if (c.fuse < C.fuse) return;
+    c.fuse = 0; c.cool = C.cool; c.shots++; c.kick = 1; c.ball = { e, t: 0, T: 0.25 + hyp(e.x - c.x, e.z - c.z) / 30, x: c.x, z: c.z }; this.emit('cannonFire', { x: c.x, z: c.z, face: c.face, left: WORKS.cast.parts - c.shots });
+  }
+  crack(e) { // three of these bring it down
+    const C = WORKS.cannon; e.stun = C.stun; e.spd *= C.rage; e.sk = Math.max(e.sk, 3);
+    this.emit('crack', { x: e.x, z: e.z, left: WORKS.cast.parts - this.cannon.shots }); this.blast(e.x, e.z, 3.4, 60, true); this.hurt(e, e.maxHp / WORKS.cast.parts + 0.01, 'cannonball', 'hero');
+  }
+  hurt(e, amt, type, ...rest) {
+    if (e.d.iron && type !== 'cannonball') { if (type !== 'burn' && this.time - (e.clang || -9) > 0.5) { e.clang = this.time; this.emit('block', { x: e.x, z: e.z }); } return; }
+    super.hurt(e, amt, type, ...rest);
+  }
+  target(x, z, range, o) { // nobody wastes arrows on the Giant
+    if (!this.titan) return super.target(x, z, range, o);
+    const all = this.enemies; this.enemies = all.filter((e) => !e.d.iron); const t = super.target(x, z, range, o); this.enemies = all; return t;
+  }
   // ------------------------------------------------------------ rails
   lay(k) {
     const def = LINKS[k], l = this.links[k] = { k, def, road: this.rails[k], cut: null, cart: def.from ? { s: 0, st: 'load', n: 0, t: 0, idle: 0, v: 0 } : null };
     if (k === 'iron') { const [x, z] = this.layout.spots.dock; this.dock = { x, z, n: 0 }; }
-    if (this.joined === 3 && !this.train) { this.train = { s: this.rails.train.len, st: 'come', v: WORKS.train }; this.emit('joined', {}); }
+    if (this.level.goal.iron && this.joined === 3 && !this.train) { this.train = { s: this.rails.train.len, st: 'come', v: WORKS.train }; this.emit('joined', {}); }
     return l;
   }
   store(name) { // the pile a cart loads from or tips onto: [object, field, room]
     const p = { mine: this.mine?.out, smelt: this.forge?.in, forge: this.forge?.out, dock: this.dock, yard: this.yard?.pile, mill: this.mill?.in }[name];
+    if (name === 'cast') return [this.cast && Object.assign(this.cast.pile ||= { x: this.cast.drop.x, z: this.cast.drop.z, w: this.cast, get n() { return this.w.iron; }, set n(v) { this.w.iron = v; } }), 'n', this.cast ? this.cast.iron + this.lacks('iron') : 0];
     return name === 'stall' ? [this.counters.wood, 'stock', WORKS.stock] : [p, 'n', name === 'yard' ? WORKS.yard : WORKS.dock];
   }
   stepRails(dt) {
@@ -327,9 +372,9 @@ export class Works extends Game {
     return s.filter((q) => q.n > 0);
   }
   stepEnemies(dt) {
-    const own = (e) => e.d.thief || this.gnaws(e), odd = this.enemies.filter(own); if (!odd.length) return super.stepEnemies(dt); // these do not simply walk to the hall
+    const own = (e) => e.d.thief || e.stun > 0 || this.gnaws(e), odd = this.enemies.filter(own); if (!odd.length) return super.stepEnemies(dt); // these do not simply walk to the hall
     this.enemies = this.enemies.filter((e) => !own(e)); super.stepEnemies(dt); this.enemies.push(...odd);
-    for (const e of odd) if (!e.dead) { if (e.d.thief) this.stepThief(e, dt); else this.stepBeetle(e, dt); }
+    for (const e of odd) if (!e.dead) { if (e.stun > 0) { e.stun -= dt; e.moving = false; e.flash = Math.max(0, e.flash - dt * 2); this.place(e); } else if (e.d.thief) this.stepThief(e, dt); else this.stepBeetle(e, dt); }
   }
   gnaws(e) { const l = this.links.iron; return !!e.d.gnaw && !!l && !l.cut && this.roads[e.road].kind === 1 && e.s < this.crossing.s + 1; }
   ail(e, dt) { // slowed and burning. True while it lives
@@ -425,18 +470,19 @@ export class Works extends Game {
     const h = this.hero, G = h.goods, D = (o) => hyp(o.x - h.x, o.z - h.z), nearest = (l) => l.reduce((a, b) => (!a || D(b) < D(a) ? b : a), null);
     if (h.down > 0) return null;
     if (!this.quiet) {
+      if (this.armed && this.titan) return { k: 'cannon', x: this.cannon.stand.x, z: this.cannon.stand.z };
       const live = this.enemies.filter((q) => !q.dead), left = (q) => this.roads[q.road].len - q.s, e = live.find((q) => q.bag) || live.find((q) => q.gnaw) || live.sort((a, b) => left(a) - left(b))[0];
       return e && (e.bag || left(e) < 34) ? { k: 'foe', x: e.x, z: e.z } : null;
     }
-    const m = this.muster, trade = ['counter', 'seller', 'yard', 'axe', 'saw', 'saw2', 'mineOre', 'forge', 'rail'], open = this.pads.filter((p) => p.on && !(this.met && trade.includes(p.act.t))).sort((a, b) => a.prio - b.prio); // before the last raid only defence is worth buying
+    const m = this.muster, trade = ['counter', 'seller', 'yard', 'axe', 'saw', 'saw2', 'mineOre', 'forge', 'rail', 'cast', 'mine2', 'forge2'], open = this.pads.filter((p) => p.on && !(this.met && trade.includes(p.act.t))).sort((a, b) => a.prio - b.prio); // before the last raid only defence is worth buying
     const job = this.party.length && this.jobs.find((j) => this.seats(j) > 0 && !this.sent(j)); if (job) return { k: 'post', x: job.x, z: job.z };
-    const line = this.level.goal.iron && this.ironHint(open, D, nearest); if (line) return line;
+    const line = (this.level.goal.iron || this.level.goal.parts) && this.ironHint(open, D, nearest); if (line) return line;
     const counters = Object.values(this.counters), wants = (c) => c.q.reduce((n, f) => n + f.want, 0) - c.stock;
     const busy = (good) => this.calm && this.counters[good] && wants(this.counters[good]) > 0; // customers come before the bigger wood tiles
     const mill = this.mill, poor = open.some((p) => !p.good && p.prio < 6 && h.coins < p.cost - p.paid); // something worth selling planks for
     const y = this.yard?.pile, filling = (o, r) => o && o.n > 0 && this.room > 0 && D(o) < r; // still loading at this pile
     // planks still asked for. In mission 3 only what a tile needs is worth sawing by hand
-    const iron = !!this.level.goal.iron, ask = iron ? open.filter((p) => p.good === 'planks' && p.prio < 9).reduce((n, p) => n + p.cost - p.paid, 0) - G.planks : this.bridge?.on ? this.bridge.cost - this.bridge.paid : 8, saws = mill && (!iron || ask > mill.out.n + mill.in.n / 2);
+    const iron = !!(this.level.goal.iron || this.level.goal.parts), ask = iron ? open.filter((p) => p.good === 'planks' && p.prio < 9).reduce((n, p) => n + p.cost - p.paid, 0) + this.lacks('planks') - G.planks : this.bridge?.on ? this.bridge.cost - this.bridge.paid : 8, saws = mill && (!iron || ask > mill.out.n + mill.in.n / 2);
     const enough = (p) => { const n = G[p.good], left = p.cost - p.paid; return n >= Math.min(left, this.carry) || (n >= 4 && this.room <= 0) || (p.act.t === 'bridge' && n >= 4 && !filling(mill.out, REACH + 0.5)); };
     const sell = (p) => p.act.t === 'bridge' && poor && busy('planks') && p.paid > 0;
     const can = open.filter((p) => !(p.good && p.prio > 6 && busy(p.good)) && !sell(p) && (p.good !== 'iron' || this.met)).find((p) => (p.good ? enough(p) : h.coins >= p.cost - p.paid));
@@ -445,7 +491,7 @@ export class Works extends Game {
       const at = (c) => ({ k: 'counter', x: c.stand.x, z: c.stand.z });
       const ready = counters.find((c) => !c.seller && c.q[0]?.st === 'wait' && c.stock >= c.q[0].want); if (ready) return at(ready);
       if (saws && !this.met && G.wood >= 4 && mill.in.n < 16 && !filling(y, REACH + 0.5) && (!h.tree || G.wood >= 8)) return { k: 'mill', x: mill.in.x, z: mill.in.z };
-      const saving = (good) => open.some((p) => p.good === good && p.prio < 2); // do not sell what the sawmill still needs
+      const saving = (good) => this.lacks(good) > 0 || open.some((p) => p.good === good && p.prio < 2); // do not sell what the sawmill still needs
       const bring = counters.filter((c) => G[c.good] > 0 && (this.room <= 0 || !saving(c.good)) && c.stock < WORKS.stock - 4 && (this.room <= 0 || G[c.good] >= Math.min(this.carry, Math.max(6, wants(c))) || (c.good === 'meat' && !this.loot.length))).sort((a, b) => wants(b) - wants(a))[0]; if (bring) return at(bring);
     }
     if (!mill && open.some((p) => p.act.t === 'saw') && this.calm && y && y.n >= 6 && this.room >= 6) return { k: 'yard', x: y.x, z: y.z }; // the sawmill is the first thing to build
@@ -473,13 +519,14 @@ export class Works extends Game {
     }
     if (!this.calm) return null;
     // what the mission still has to build comes before trade, except right after a raid, when coins and meat lie about
-    const next = this.wave < 0 || this.waveT < WORKS.calm - 14 ? open.find((p) => p.prio < 2) : null;
+    const next = this.wave < 0 || this.waveT < WORKS.calm - 14 ? open.find((p) => p.prio < 2 && (p.good || this.hero.coins >= p.cost - p.paid)) : null;
     if (next) {
       const have = G[next.good], left = next.cost - next.paid, M = this.mill, coin = nearest(this.coins); if (coin && D(coin) < 6) return at('coin', coin);
-      if (have >= Math.min(left, this.carry) || (have > 0 && D(next) < 1.6) || (have >= 4 && this.room <= 0)) return { k: 'pad', x: next.x, z: next.z, pad: next };
-      const rest = Object.values(this.counters).filter((c) => c.good !== next.good && c.good !== 'iron' && G[c.good] > 0 && c.stock + G[c.good] <= WORKS.stock).sort((a, b) => G[b.good] - G[a.good])[0];
-      if (rest && G[rest.good] > 2 && have < 4) return at('counter', rest.stand); // an empty bag saves a walk
-      if (this.room >= 4) {
+      if (!next.good ? this.hero.coins >= left : have >= Math.min(left, this.carry) || (have > 0 && D(next) < 1.6) || (have >= 4 && this.room <= 0)) return { k: 'pad', x: next.x, z: next.z, pad: next };
+      const sawn = next.good === 'planks' && M && M.out.n + M.in.n / 2 < left - have; // then the wood in the bag is not for sale
+      const rest = Object.values(this.counters).filter((c) => c.good !== next.good && c.good !== 'iron' && !(sawn && c.good === 'wood') && G[c.good] > 0 && c.stock + G[c.good] <= WORKS.stock).sort((a, b) => G[b.good] - G[a.good])[0];
+      if (next.good && rest && G[rest.good] > 2 && have < 4) return at('counter', rest.stand); // an empty bag saves a walk
+      if (next.good && this.room >= 4) {
         const t = nearest(this.trees.filter((q) => q.n > 0 && !q.by)), wood = () => (y && (D(y) < REACH + 0.5 ? y.n > 0 : y.n >= 4) && (!t || D(y) < D(t) + 15) ? at('yard', y) : t && { k: 'tree', x: t.x, z: t.z + 1.2 });
         if (next.good === 'wood') return wood();
         if (M) {
@@ -490,6 +537,18 @@ export class Works extends Game {
       }
     }
     if (!this.dock) return null;
+    if (this.cast && !this.met) { // mission 4: what the next part of the cannon still lacks
+      const c = this.cast, M = this.mill, coin = nearest(this.coins); if (coin && D(coin) < 5) return at('coin', coin);
+      const src = { iron: [this.dock, this.forge.out], planks: [M?.out] }, spare = (p) => p && p.n > 0;
+      const load = ['iron', 'planks'].reduce((n, k) => n + Math.min(G[k], this.lacks(k)), 0), more = ['iron', 'planks'].map((k) => ({ k, n: this.lacks(k) - G[k] })).filter((q) => q.n > 0);
+      const pile = this.room > 0 && more.flatMap((q) => src[q.k].filter((p) => spare(p) && (D(p) < REACH + 0.5 || p.n >= Math.min(6, q.n, this.room)))).sort((a, b) => D(a) - D(b))[0];
+      if (load > 0 && (D(c.drop) < REACH || !pile || load >= 12)) return at('cast', c.drop);
+      if (pile && this.room >= 4 || pile && load) return at('pile', pile);
+      const short = M ? Math.ceil((this.lacks('planks') - G.planks - M.out.n) * 2 - M.in.n) : 0; // wood the sawmill still needs for this part
+      if (short > 0) { const wood = Math.min(8, short); if (G.wood >= wood || (G.wood > 0 && D(M.in) < REACH + 0.5)) return at('mill', M.in); if (this.room >= wood - G.wood && y && y.n >= Math.min(6, wood - G.wood)) return at('yard', y); if (this.room >= wood - G.wood) { const t = nearest(this.trees.filter((q) => q.n > 0 && !q.by)); if (t) return { k: 'tree', x: t.x, z: t.z + 1.2 }; } }
+      const rest = Object.values(this.counters).filter((q) => G[q.good] > 2 && !(this.lacks(q.good) > 0) && q.stock + G[q.good] <= WORKS.stock)[0]; if (rest && this.room < 6) return at('counter', rest.stand);
+    }
+    if (this.level.goal.parts && !this.met) return null;
     const S = this.layout.spots.load, here = this.dock.n > 0 && this.room > 0 && D(this.dock) < REACH + 0.5, left = this.goal - this.loaded;
     if (this.train?.st === 'wait') {
       if (G.iron > 0 && !(here && G.iron < left)) return { k: 'train', x: S[0], z: S[1] };

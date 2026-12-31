@@ -31,7 +31,7 @@ const starRow = (n) => [1, 2, 3].map((i) => `<i class="star${i <= n ? ' on' : ''
 const icon = (el, size = 16) => `<svg class="el" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><path fill="${ELEMENTS[el].color}" fill-rule="evenodd" d="${ICONS[el]}"/></svg>`;
 const BOMB = '<svg class="bomb" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="15" r="8" fill="#1b1b22" stroke="#fff" stroke-width="1.6"/><path d="M14.5 9.5 17 7c1.5-2 3-2 4.5-.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="8" r="2.4" fill="#ffd84a"/></svg>';
 const goodPic = {}; for (const k of Object.keys(GOODS)) { const c = document.createElement('canvas'); c.width = c.height = 64; drawGood(c.getContext('2d'), k, 32, 32, 56); goodPic[k] = c.toDataURL(); }
-const railPic = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; drawIcon(c.getContext('2d'), 'rail', 32, 32, 58, '#dfe6f5'); return `<img class="good" alt="Rails" src="${c.toDataURL()}" width="22" height="22">`; })();
+const iconPic = (icon, alt) => { const c = document.createElement('canvas'); c.width = c.height = 64; drawIcon(c.getContext('2d'), icon, 32, 32, 58, '#dfe6f5'); return `<img class="good" alt="${alt}" src="${c.toDataURL()}" width="22" height="22">`; }, railPic = iconPic('rail', 'Rails'), gunPic = iconPic('cannon', 'Cannon parts');
 const good = (k, size = 22) => `<img class="good" alt="${GOODS[k].name}" src="${goodPic[k]}" width="${size}" height="${size}">`;
 const pic = (key, alt = '', cls = '') => `<img${cls ? ` class="${cls}"` : ''} alt="${alt}" src="${pics[key] || ''}">`;
 
@@ -45,7 +45,7 @@ function drawManual() {
   };
   const group = (title, list) => list.length ? `${title ? `<h3>${title}</h3>` : ''}<div class="foes">${list.map(foe).join('')}</div>` : '';
   const row = (key, name, text) => `<div class="guide">${pic(key)}<div><b>${name}</b><p>${text}</p></div></div>`;
-  const town = `<h3>Chapter 2: The Works</h3><ul class="rules">${['Stand next to a tree to chop it. You can carry ' + BAGS[save.works.bag].carry + ' goods at once, besides your coins. The armory sells bigger bags once you have won a mission. During a raid you can still chop, as long as no enemy is near.', 'Tiles that show a log are paid in wood, not coins.', 'Put goods on a stall and stand behind it to serve. A hired seller does this for you.', 'The bar over a customer shows how much patience is left.', 'Ten seconds before a raid the horn sounds. Customers go home and workers hide behind the hall.', 'The people camp never runs out. It trains a new person whenever fewer than ' + PARTY_MAX + ' are waiting there. Work places get the first ones.', 'The sawmill turns two wood into one plank. Bring the wood and take the planks yourself. One person works it.', 'The mine digs ore. The forge turns two ore into one iron. Each needs one person, who locks the door during a raid.', 'A rail tile lays a track between two buildings. A cart then carries the goods for you, except during a raid. It always leaves 12 wood at the yard.', 'A broken rail stops the cart. Stand next to it with ' + WORKS.mend + ' wood to mend it.', 'A Packrat steals goods and runs for the woods. Shoot it and it drops everything.', 'Reach the goal of the mission and one last, bigger raid comes. Beat it to finish.'].map((t) => `<li>${t}</li>`).join('')}</ul><div class="foes">${['wolf', 'boar', 'packrat', 'beetle', 'bear'].map((k) => row(k, ENEMIES[k].name, ENEMIES[k].tip)).join('')}</div>`;
+  const town = `<h3>Chapter 2: The Works</h3><ul class="rules">${['Stand next to a tree to chop it. You can carry ' + BAGS[save.works.bag].carry + ' goods at once, besides your coins. The armory sells bigger bags once you have won a mission. During a raid you can still chop, as long as no enemy is near.', 'Tiles that show a log are paid in wood, not coins.', 'Put goods on a stall and stand behind it to serve. A hired seller does this for you.', 'The bar over a customer shows how much patience is left.', 'Ten seconds before a raid the horn sounds. Customers go home and workers hide behind the hall.', 'The people camp never runs out. It trains a new person whenever fewer than ' + PARTY_MAX + ' are waiting there. Work places get the first ones.', 'The sawmill turns two wood into one plank. Bring the wood and take the planks yourself. One person works it.', 'The mine digs ore. The forge turns two ore into one iron. Each needs one person, who locks the door during a raid.', 'A rail tile lays a track between two buildings. A cart then carries the goods for you, except during a raid. It always leaves 12 wood at the yard.', 'A broken rail stops the cart. Stand next to it with ' + WORKS.mend + ' wood to mend it.', `The cannon works forge one part of the giant cannon from ${WORKS.cast.iron} iron and ${WORKS.cast.planks} planks. Bring both to the piles in front. A rail can bring the iron.`, 'Only the giant cannon hurts the Iron Giant. Stand behind it until the bar is full and it fires. Three shots bring the Giant down.', 'A Packrat steals goods and runs for the woods. Shoot it and it drops everything.', 'Reach the goal of the mission and one last, bigger raid comes. Beat it to finish.'].map((t) => `<li>${t}</li>`).join('')}</ul><div class="foes">${['wolf', 'boar', 'packrat', 'beetle', 'bear', 'giant'].map((k) => row(k, ENEMIES[k].name, ENEMIES[k].tip)).join('')}</div>`;
   $('manualList').innerHTML = (level?.town ? town : '') + (here.length ? group('On this level', here) + group('Elsewhere', rest) : group('', ORDER))
     + `<h3>Towers</h3><div class="foes">${ORDER.map((el) => row('mage_' + el, `${icon(el)} ${MAGES[el].name}`, MAGES[el].text)).join('')}</div>`
     + `<ul class="rules">${['Frost Towers count as water. Storm Spires count as storm.', 'Arrows, swords and cannonballs do half damage to elementals.', 'Right magic does double damage. Wrong magic heals the monster and makes it grow.', 'Every tower except an archer post needs one person to work it. Walk near it and a follower goes up. If you have none, the camp sends one.'].map((t) => `<li>${t}</li>`).join('')}</ul>`
@@ -117,14 +117,14 @@ function play(id) {
   if (level.start) { for (const e of game.events.splice(0)) view.event(e); settle(); } // the town carried over from the mission before
   mode = 'play'; endT = 0; teach = level.id === 1 && !save.stars[1] ? 1 : 0; collected = false; shownCoins = game.hero.coins; cards = []; cardT = 0; $('card').hidden = true; input.used = false;
   clearMarks(); $('book').hidden = !(level.magic || level.breakers || level.town); $('goal').hidden = $('bag').hidden = !level.town; $('callT').textContent = level.town ? 'Ring the bell' : 'Call next wave';
-  if (level.town) { play.stall ||= $('goalPic').innerHTML; $('goalPic').innerHTML = level.goal.planks ? good('planks') : play.stall; $('goal').title = level.goal.planks ? 'Planks brought to the bridge' : level.goal.iron ? 'Rails joined, then iron on the train' : 'Goods sold'; townHud.pic = ''; }
+  if (level.town) { play.stall ||= $('goalPic').innerHTML; $('goalPic').innerHTML = level.goal.planks ? good('planks') : level.goal.parts ? gunPic : play.stall; $('goal').title = level.goal.planks ? 'Planks brought to the bridge' : level.goal.iron ? 'Rails joined, then iron on the train' : level.goal.parts ? 'Cannon parts forged' : 'Goods sold'; townHud.pic = ''; }
   show('none'); $('hud').hidden = false; $('teach').hidden = true; input.live = true;
   banner(level.name, level.news, 3.4);
 }
 function pause(on) {
   if (on && mode !== 'play') return;
   mode = on ? 'paused' : 'play'; input.live = !on; input.release();
-  if (on) { $('pauseInfo').textContent = game.isTown ? `${game.level.name}. ${game.level.goal.iron && game.joined < 3 ? `${game.joined} of 3 rails joined` : `${game.got} of ${game.goal} ${game.level.goal.sell ? 'goods sold' : game.level.goal.planks ? 'planks brought' : 'iron loaded'}`}. ${game.stats.kills} beasts beaten.` : `${game.level.name}. ${game.level.endless ? `Wave ${game.wave + 1}` : `Wave ${Math.max(1, game.wave + 1)} of ${game.waveTotal}`}. ${game.stats.kills} raiders beaten.`; drawOptions($('pauseOptions')); show('paused'); } else show('none');
+  if (on) { $('pauseInfo').textContent = game.isTown ? `${game.level.name}. ${game.level.goal.iron && game.joined < 3 ? `${game.joined} of 3 rails joined` : `${game.got} of ${game.goal} ${game.level.goal.sell ? 'goods sold' : game.level.goal.planks ? 'planks brought' : game.level.goal.parts ? 'cannon parts forged' : 'iron loaded'}`}. ${game.stats.kills} beasts beaten.` : `${game.level.name}. ${game.level.endless ? `Wave ${game.wave + 1}` : `Wave ${Math.max(1, game.wave + 1)} of ${game.waveTotal}`}. ${game.stats.kills} raiders beaten.`; drawOptions($('pauseOptions')); show('paused'); } else show('none');
 }
 function leave(to) { $('hud').hidden = true; $('teach').hidden = true; $('card').hidden = true; clearMarks(); $('banner').classList.remove('on'); demo(); show(to); }
 function finishTown() {
@@ -134,6 +134,7 @@ function finishTown() {
   const missed = [marks.hall ? '' : 'Keep the hall above 95% health', marks.folk === false ? `${marks.hall ? 'Serve' : 'serve'} customers before they give up` : '', marks.rats === false ? `${marks.hall ? 'Let' : 'let'} no Packrat escape with your goods` : ''].filter(Boolean).join(' and ');
   $('endText').textContent = !won ? TOWN_TIPS[Math.floor(Math.random() * TOWN_TIPS.length)] : missed ? `${missed} for three stars.` : l.star === 'rats' ? 'Nothing stolen, and not a scratch on the hall.' : 'Every customer served, and not a scratch on the hall.';
   if (won && !before && BAGS.some((b) => b.after === l.n)) $('endText').textContent += ' A bigger bag is now in the armory.';
+  if (won && !before && !MISSIONS[l.n]) $('endText').textContent += ' You finished chapter 2.';
   const m = $('endMain'); delete m.dataset.level; delete m.dataset.leave; const next = MISSIONS[l.n]; if (won && next) { m.textContent = `Mission ${next.n}`; m.dataset.level = next.id; } else if (won) { m.textContent = 'Missions'; m.dataset.leave = 'missions'; } else { m.textContent = 'Try again'; m.dataset.level = l.id; }
   return gain;
 }
@@ -156,7 +157,7 @@ function finish() {
   const m = $('endMain'); if (won && l.id < LEVELS.length) { m.textContent = `Level ${l.id + 1}`; m.dataset.level = l.id + 1; } else { m.textContent = won ? 'Endless siege' : 'Try again'; m.dataset.level = won ? 99 : l.id; }
   $('endAgain').hidden = !won; show('end');
 }
-const TOWN_TIPS = ['Build two archer posts before the first raid.', 'Spend crowns in the armory before trying again.', 'Fight in front of the north gate. Your shots count as much as a tower.', 'The palisade costs only wood. Build it early.', 'Meat sells for more than wood. Pick it up after each raid.', 'Planks sell for more than wood. Sell a few when you need coins for a tower.', 'Sell what is in your bag before you fetch wood for the rails.'];
+const TOWN_TIPS = ['Build two archer posts before the first raid.', 'Spend crowns in the armory before trying again.', 'Fight in front of the north gate. Your shots count as much as a tower.', 'The palisade costs only wood. Build it early.', 'Meat sells for more than wood. Pick it up after each raid.', 'Planks sell for more than wood. Sell a few when you need coins for a tower.', 'Sell what is in your bag before you fetch wood for the rails.', 'Arrows bounce off the Iron Giant. Stand behind the giant cannon until it fires.'];
 const TIPS = ['Mines first: coins now mean towers later.', 'Spend crowns in the armory before trying again.', 'Fight beside your gate. Your shots count as much as a tower.', 'Upgrade walls early. A broken gate lets everyone through.', 'Cannons and swords break shields and rams. Arrows do not.', 'Half-paid pads remember your coins. Come back and finish them.'];
 
 // ---------------------------------------------------------------- messages
@@ -164,12 +165,14 @@ function banner(text, sub = '', secs = 2, boss = false) { const b = $('banner');
 function onEvent(e) {
   view.event(e);
   if (mode === 'menu') return;
-  if (!['saw', 'forge', 'dig'].includes(e.type) || Math.hypot(e.x - game.hero.x, e.z - game.hero.z) < 13) sound.event(e); // machines are only heard close by
+  if (!['saw', 'forge', 'dig', 'cast'].includes(e.type) || Math.hypot(e.x - game.hero.x, e.z - game.hero.z) < 13) sound.event(e); // machines are only heard close by
   if (e.type === 'wave') { const last = e.n === e.total; banner(e.boss ? ENEMIES[e.boss].name : last ? 'Final wave' : `Wave ${e.n}`, e.opened.length ? 'A new road is under attack' : e.boss ? ENEMIES[e.boss].tip : '', e.boss ? 3 : 1.7, !!e.boss); }
   else if (e.type === 'alarm') banner(e.final ? 'The last raid' : 'Raid in 10 seconds', `From the ${e.sides.join(' and the ')}. Customers go home.`, 2.6, true);
   else if (e.type === 'steal') banner('Packrat!', `It took ${e.n} ${GOODS[e.good].name.toLowerCase()}. Shoot it before it gets away.`, 2.6, true);
   else if (e.type === 'escape') banner('The Packrat got away', `${e.n} ${GOODS[e.good].name.toLowerCase()} lost.`, 2, true);
   else if (e.type === 'raid') banner(e.boss ? (e.bosses > 1 ? 'Two Great Bears' : ENEMIES[e.boss].name) : e.final ? 'The last raid' : `Raid ${e.n}`, e.boss ? ENEMIES[e.boss].tip : '', e.boss ? 3 : 1.7, !!e.boss);
+  else if (e.type === 'part') { if (e.n < WORKS.cast.parts) banner(`Cannon part ${e.n} of ${WORKS.cast.parts}`, ['The carriage is on its base.', 'The barrel is in place.'][e.n - 1], 2.2); else if (!game.cannon) banner('All parts forged', 'Now build the cannon base.', 2.6); }
+  else if (e.type === 'crack') banner(e.left ? 'Direct hit' : 'The Giant falls', e.left ? `${e.left} more. It walks faster now.` : '', 1.8);
   else if (e.type === 'gnaw') banner('Beetle on the rails', 'Shoot it at the crossing, in the east.', 2.4, true);
   else if (e.type === 'railBreak') banner('Rails broken', `Bring ${WORKS.mend} wood to the crossing. The cart waits there.`, 3, true);
   else if (e.type === 'railFix') banner('Rails mended', '', 1.4);
@@ -258,6 +261,17 @@ function townLesson() { // chapter 2, shown until each step has been done once
     if (g.train.st !== 'wait') return 'The train is coming to the station, east of the plank stall';
     return G.iron ? 'Stand by the train to load the iron' : g.dock.n ? 'Take iron from the pile at the station' : 'The cart brings iron from the forge';
   }
+  if (g.level.goal.parts) {
+    const c = g.cast, G = g.hero.goods, K = WORKS.cast;
+    if (g.armed && g.titan) return g.cannon.manned ? 'Hold still. The fuse burns' : Math.hypot(g.cannon.stand.x - g.hero.x, g.cannon.stand.z - g.hero.z) < 2.2 ? (g.cannon.near ? 'Stay here. The cannon is loading' : 'Stay here. The Giant is coming') : 'Arrows bounce off the Giant. Stand behind the giant cannon';
+    if (!g.quiet || W.giant) return '';
+    if (g.met) return 'Repair and upgrade. Then wait by the giant cannon, outside the north gate';
+    if (!c) { const p = g.pads.find((q) => q.id === 'CW'); return `Build the cannon works, outside the north gate. It costs ${p.cost - p.paid} planks`; }
+    if (c.parts > 1) { W.giant = true; Save.store(save); return ''; }
+    if (c.t !== null) return 'The works forge a part of the cannon. Fetch iron and planks for the next one';
+    if ((G.iron && g.lacks('iron') > 0 || G.planks && g.lacks('planks') > 0) && g.findHint()?.k === 'cast') return 'Carry it to the piles in front of the cannon works';
+    return `One part takes ${K.iron} iron and ${K.planks} planks. Iron lies at the forge and the station`;
+  }
   if (g.level.goal.planks && !W.saw && g.quiet) {
     const m1 = g.mill, br = g.bridge, sm = g.pads.find((p) => p.id === 'SM');
     if (br.paid >= 8 || g.met) return learnt('saw');
@@ -303,12 +317,14 @@ function hud(dt) {
   const room = g.towers.filter((t) => g.idle(t)).map((t) => g.sent(t) ? [t.x, 5.3, t.z, 'Person coming'] : [t.x, 5.3, t.z, 'Needs 1 person', 'need']);
   for (const j of g.jobs || []) if (!j.men.length) room.push([j.x, 3.4, j.z - 1.6, g.sent(j) ? 'Person coming' : 'Needs 1 person', g.sent(j) ? '' : 'need']); else if (g.party.length && g.seats(j)) room.push([j.x, 3.4, j.z - 1.6, `${j.men.length}/${j.max}`]);
   const cut = g.links?.iron?.cut; if (cut) room.push([cut.x, 1.9, cut.z, `Needs ${WORKS.mend - cut.fix} wood`, 'need']);
+  if (g.cast && !g.met && Math.hypot(g.cast.drop.x - h.x, g.cast.drop.z - h.z) < 11) for (const [k, x] of [['iron', -1.5], ['planks', 1.5]]) if (g.got + (g.cast.t === null ? 0 : 1) < g.goal) room.push([g.cast.drop.x + x, 2.2, g.cast.drop.z, `${GOODS[k].name} ${g.cast[k]}/${WORKS.cast[k]}`]);
+  if (g.armed && g.titan && !g.cannon.manned) { const c = g.cannon; room.push([c.stand.x, 1.4, c.stand.z + 1.6, c.cool > 0 || c.ball ? 'Loading' : c.near ? 'Stand here to fire' : 'Wait here for the Giant', 'need']); }
   if (g.party.length) for (const t of g.towers) if (!g.needsCrew(t) && g.seats(t) > 0) room.push([t.x, 5.3, t.z, `${t.men.length}/${t.def.seats}`]);
   if (g.party.length < PARTY_MAX && g.muster.ready.length) room.push([g.muster.x, 2.2, g.muster.z, `${g.muster.ready.length} ready`]);
   const ps = pool($('posts'), 'b', room.length);
   room.forEach(([x, y, z, text, cls = ''], i) => { view.project(x, y, z, P); ps[i].hidden = !P.on; if (ps[i].className !== cls) ps[i].className = cls; if (ps[i].textContent !== text) ps[i].textContent = text; ps[i].style.transform = `translate(${P.x}px,${P.y}px) translate(-50%,-50%)`; });
   // red markers at the screen edge for gates in trouble
-  const hot = g.gates.filter((q) => q.live && (q.hit < 2 && !q.broken || q.broken && (q.fix || 0) < 0.1)).concat(g.hall.hit > 0 ? [{ x: 0, z: 0 }] : [], g.links?.iron?.cut || [], g.crossing && g.enemies.some((e) => e.gnaw) ? [g.crossing] : []).filter((q) => { view.project(q.x, 0.5, q.z, P); return !P.on; }), as = pool($('alerts'), 'i', hot.length);
+  const hot = g.gates.filter((q) => q.live && (q.hit < 2 && !q.broken || q.broken && (q.fix || 0) < 0.1)).concat(g.hall.hit > 0 ? [{ x: 0, z: 0 }] : [], g.links?.iron?.cut || [], g.crossing && g.enemies.some((e) => e.gnaw) ? [g.crossing] : [], g.armed && g.titan ? [g.cannon] : []).filter((q) => { view.project(q.x, 0.5, q.z, P); return !P.on; }), as = pool($('alerts'), 'i', hot.length);
   hot.forEach((q, i) => { view.project(q.x, 0.5, q.z, P); const a = Math.atan2(-P.ny * view.h, P.nx * view.w), mx = view.w / 2 - 44, my = view.h / 2 - 44, k = Math.min(mx / Math.abs(Math.cos(a) || 1e-6), my / Math.abs(Math.sin(a) || 1e-6)); as[i].style.transform = `translate(${view.w / 2 + Math.cos(a) * k}px,${view.h / 2 + Math.sin(a) * k}px) rotate(${a}rad)`; });
   omens(); threats(); if (g.isTown) wants();
   hudT -= dt; if (hudT > 0) return; hudT = 0.12;

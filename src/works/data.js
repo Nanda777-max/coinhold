@@ -1,4 +1,5 @@
 // Chapter 2, The Works: one town, its goods, its missions and every number behind them.
+import { BIOMES } from '../data.js';
 
 // sell = coins a customer pays for one
 export const GOODS = {
@@ -37,6 +38,8 @@ export const WORKS = {
   cart: { load: 8, spd: 5, move: 0.12, wait: 1.5 }, // pieces per trip, speed, seconds to load or unload one, and how long it waits for more before it leaves half full
   mend: 5,            // wood for a broken rail
   train: 8,
+  cast: { iron: 20, planks: 8, every: 6, parts: 3 }, // the cannon works: what one part takes, seconds to forge it, and how many the cannon has
+  cannon: { range: 15, fuse: 3.2, cool: 3, stun: 2.5, rage: 1.3 }, // seconds the hero stands there per shot, seconds until the next, how long a hit stops the Giant, and how much faster it walks afterwards
 };
 
 // The town. Hall at 0,0, +x is screen right, +z is towards the viewer. The same fields as in maps.js, plus lanes, forest and market.
@@ -79,6 +82,12 @@ const EAST = {
     stall: [[-14.3, -3.9], [-13.7, -0.4], [-12.6, 2.6], [-12.4, 5.4], [-12.2, 7.6]],
   },
 };
+// Mission 4: the town grows out of the north gate. The cannon stands beside the road the Giant comes down.
+const NORTH = {
+  ...EAST,
+  spots: { ...EAST.spots, cannon: [5, -19], gunner: [5, -16.4], cast: [11, -20], caster: [11, -17.4], castIn: [10.2, -14.8], mine2: [36.6, -12], forge2: [27.4, -9.4], c3: [17.4, -8.6] },
+  rails: { ...EAST.rails, cast: [[20.9, -7.2], [20.4, -10], [18.6, -12.8], [15.8, -14.4], [12.8, -14.8]] },
+};
 // from, to: names of piles, see Works.store. main: one of the three links the mission asks for. keep: goods a cart always leaves behind, so a machine never eats all the wood.
 export const LINKS = {
   ore: { name: 'Mine to forge', good: 'ore', from: 'mine', to: 'smelt', main: true },
@@ -86,11 +95,14 @@ export const LINKS = {
   train: { name: 'Train line', main: true },
   mill: { name: 'Yard to sawmill', good: 'wood', from: 'yard', to: 'mill', keep: 12 },
   stall: { name: 'Yard to wood stall', good: 'wood', from: 'yard', to: 'stall', keep: 12 },
+  cast: { name: 'Forge to works', good: 'iron', from: 'forge', to: 'cast' },
 };
 
 const summer = { name: 'Summer', grass: '#7fae4e', blotch: '#8fbd59', road: '#ecd6ae', roadEdge: '#d2b486', rockTop: '#cbb9a8', rock: '#9a8676', tree: '#3f8a45', treeTop: '#5aa94e', trunk: '#6b4636', sun: '#fff0c4', sky: '#d6ecff', fog: '#7fae4e', water: '#35a5d8', foam: '#d3f1fb' };
 
 const autumn = { name: 'Autumn', grass: '#b3a457', blotch: '#c1b267', road: '#ecd2b0', roadEdge: '#cda77f', rockTop: '#c2aab0', rock: '#94808d', tree: '#c9632b', treeTop: '#e08a35', trunk: '#5d3b2a', sun: '#ffe7c0', sky: '#ffe9cf', fog: '#b3a457', water: '#3d8fb0', foam: '#d3ebee', forest: '#a08a45', leaf: ['#c9712b', '#f0a53c'] }; // leaf: crowns of the trees to chop, side and top
+
+const winter = { ...BIOMES.snow, name: 'Winter', road: '#c3b9c4', roadEdge: '#a59ba9', forest: '#b7cbd9', leaf: ['#5f978f', '#f4faff'] };
 
 const town = { town: TOWN, power: 5, view: 41, roads: [0], roadFrom: [0], waves: Infinity, pool: {}, build: {} };
 
@@ -127,6 +139,22 @@ const TIMBER = [
 ];
 const rail = (id, where, link, req, prio) => [id, where, { good: 'wood', cost: 24 }, { t: 'rail', link }, req, prio, LINKS[link].name, 'rail'];
 
+// What mission 3 adds
+const IRON = [
+  ['MN', 'mine', { good: 'wood', cost: 16 }, { t: 'mineOre' }, 'BR', 0.5, 'Mine', 'mine'],
+  ['FG', 'forge', { good: 'planks', cost: 10 }, { t: 'forge' }, 'BR', 0.6, 'Forge', 'anvil'],
+  rail('R1', 'r1', 'ore', ['MN', 'FG'], 1.1),
+  rail('R2', 'r2', 'iron', ['FG'], 1.2),
+  rail('R3', 'load', 'train', ['FG'], 1.3),
+  rail('C1', 'c1', 'mill', ['YARD', 'SM', 'R1'], 7),
+  rail('C2', 'c2', 'stall', ['YARD', 'WC', 'R1'], 7.5),
+  ['IC', 'iron counter', { good: 'planks', cost: 8 }, { t: 'counter', good: 'iron' }, 'R2', 8, 'Iron stall', 'stall'],
+  ['IS', 'iron seller', { cost: 60, still: true }, { t: 'seller', good: 'iron' }, 'IC', 11, 'Hire a seller', 'recruit'],
+  ['W3', 'walls', { good: 'iron', cost: 16 }, { t: 'walls', tier: 3 }, ['W2', 'R2'], 12, 'Stone Wall', 'wall'],
+  ['E1u', 'E1 up', { cost: 70 }, { t: 'towerUp', slot: 'E1', kind: 'archer2' }, ['E1', 'R1'], 8.5, 'Archer Tower', 'tower'],
+  ['E2u', 'E2 up', { good: 'iron', cost: 10 }, { t: 'towerUp', slot: 'E2', kind: 'cannon3' }, ['E2', 'R2'], 9, 'Cannon Tower', 'cannon'],
+];
+
 export const MISSIONS = [
   {
     ...town, id: 101, n: 1, name: 'First Market', season: 'Spring', biome: 'meadow',
@@ -155,29 +183,32 @@ export const MISSIONS = [
     news: 'Join three rails. Then load 20 iron on the train.', text: 'Lay rails and load the train with iron.',
     goal: { iron: 20 }, worth: 12, roads: [0, 1], roadFrom: [0, 0], both: true, last: 26, // both: every raid comes from both sides
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'SM', 'BR', 'PC', 'E1', 'E2'], coins: 60, pile: 16, saw: [0, 10] },
-    pads: [
-      ...MARKET, ...TIMBER,
-      ['MN', 'mine', { good: 'wood', cost: 16 }, { t: 'mineOre' }, 'BR', 0.5, 'Mine', 'mine'],
-      ['FG', 'forge', { good: 'planks', cost: 10 }, { t: 'forge' }, 'BR', 0.6, 'Forge', 'anvil'],
-      rail('R1', 'r1', 'ore', ['MN', 'FG'], 1.1),
-      rail('R2', 'r2', 'iron', ['FG'], 1.2),
-      rail('R3', 'load', 'train', ['FG'], 1.3),
-      rail('C1', 'c1', 'mill', ['YARD', 'SM', 'R1'], 7),
-      rail('C2', 'c2', 'stall', ['YARD', 'WC', 'R1'], 7.5),
-      ['IC', 'iron counter', { good: 'planks', cost: 8 }, { t: 'counter', good: 'iron' }, 'R2', 8, 'Iron stall', 'stall'],
-      ['IS', 'iron seller', { cost: 60, still: true }, { t: 'seller', good: 'iron' }, 'IC', 11, 'Hire a seller', 'recruit'],
-      ['W3', 'walls', { good: 'iron', cost: 16 }, { t: 'walls', tier: 3 }, ['W2', 'R2'], 12, 'Stone Wall', 'wall'],
-      ['E1u', 'E1 up', { cost: 70 }, { t: 'towerUp', slot: 'E1', kind: 'archer2' }, ['E1', 'R1'], 8.5, 'Archer Tower', 'tower'],
-      ['E2u', 'E2 up', { good: 'iron', cost: 10 }, { t: 'towerUp', slot: 'E2', kind: 'cannon3' }, ['E2', 'R2'], 9, 'Cannon Tower', 'cannon'],
-    ],
+    pads: [...MARKET, ...TIMBER, ...IRON],
     won: 'The iron line runs', met: 'The train is loaded',
     star: 'rats',
     raid: (k) => ({ wolf: 12 + 2 * k, boar: 2 + Math.floor(k * 1.5), packrat: 1 + Math.floor(k / 2), beetle: 1 + Math.floor(k / 2) }),
     final: { grow: 1.3, bosses: [], beetle: 4 }, // no boss: a big pack, and beetles from the east
   },
+  {
+    ...town, id: 104, n: 4, name: 'Iron Giant', season: 'Winter', biome: 'snow', look: winter, power: 8, town: NORTH,
+    news: 'Forge three cannon parts before the Giant comes.', text: 'Forge a cannon that can stop a giant.',
+    goal: { parts: 3 }, worth: 14, roads: [0, 1], roadFrom: [0, 0], both: true, last: 30,
+    start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'T1u', 'T2u', 'SM', 'BR', 'PC', 'E1', 'E2', 'S2', 'W2', 'MN', 'FG', 'R1', 'R2', 'R3'], coins: 70, pile: 16, saw: [0, 10], iron: [8, 4, 4, 10] },
+    pads: [
+      ...MARKET, ...TIMBER, ...IRON,
+      ['CN', 'cannon', { cost: 90 }, { t: 'cannon' }, 'FG', 0.6, 'Cannon base', 'cannon'],
+      ['CW', 'cast', { good: 'planks', cost: 12 }, { t: 'cast' }, 'FG', 0.5, 'Cannon works', 'anvil'],
+      rail('C3', 'c3', 'cast', 'CW', 1.3),
+      ['F2', 'forge2', { cost: 50 }, { t: 'forge2' }, 'CW', 1.4, 'Second smelter', 'anvil'],
+      ['M2', 'mine2', { cost: 50 }, { t: 'mine2' }, 'CW', 1.5, 'Second miner', 'mine'],
+      ['T1x', 'T1 up', { cost: 120 }, { t: 'towerUp', slot: 'T1', kind: 'archer3' }, ['T1u', 'CN'], 13.5, 'Longbow Tower', 'tower'],
+      ['T2x', 'T2 up', { cost: 120 }, { t: 'towerUp', slot: 'T2', kind: 'archer3' }, ['T2u', 'T1x'], 14.5, 'Longbow Tower', 'tower'],
+    ],
+    won: 'The Giant has fallen', met: 'The cannon is ready',
+    star: 'rats',
+    raid: (k) => ({ wolf: 13 + 2 * k, boar: 2 + Math.floor(k * 1.5), packrat: 1 + Math.floor(k / 2), beetle: Math.floor((k + 1) / 2) }),
+    final: { grow: 0.9, bosses: ['giant'], beetle: 2 }, // the Giant comes from the north
+  },
 ];
-// shown on the chapter page until they are built
-export const LATER = [
-  { n: 4, name: 'Iron Giant', season: 'Winter', text: 'Forge a cannon that can stop a giant.' },
-];
+export const LATER = []; // announced on the chapter page before they are built
 export const WORKS_UNLOCK = 0; // clear this level of chapter 1 to open chapter 2. 0 = open to everyone while it is being tested, meant to be 6

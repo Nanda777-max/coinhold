@@ -7,6 +7,7 @@ export class WorksBot {
     const h = g.hero;
     if (g.enemies.length || !g.quiet || g.waveT < 5) {
       if (h.hp < 40) return { x: 0.5, z: 4.5 };
+      if (g.armed && g.titan) return g.cannon.stand;
       const live = g.enemies.filter((q) => !q.dead), left = (q) => g.roads[q.road].len - q.s, e = live.find((q) => q.bag && Math.hypot(q.x - h.x, q.z - h.z) < 18) || live.sort((a, b) => left(a) - left(b))[0]; if (!e) return { x: 1.6, z: -6 };
       const d = Math.hypot(e.x - h.x, e.z - h.z) || 1, want = g.weapon.range * 0.75;
       return { x: e.x + ((h.x - e.x) / d) * want, z: e.z + ((h.z - e.z) / d) * want };

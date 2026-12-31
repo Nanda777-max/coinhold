@@ -35,6 +35,7 @@ export const ENEMIES = {
   packrat: { name: 'Packrat',     hp: 75,  spd: 5.6, dmg: 0,  cd: 1,   reach: 0.9, r: 0.45, coins: 3,  threat: 2, thief: 5, tip: 'Jumps the fence, grabs goods and runs. Shoot it to get them back.' },
   beetle:  { name: 'Rail Beetle', hp: 135, spd: 2.7, dmg: 13, cd: 1.4, reach: 1.1, r: 0.78, coins: 5,  threat: 4, armor: 2, meat: 2, gnaw: 4, tip: 'Comes from the east and chews through the rails. Shoot it at the crossing.' },
   bear:    { name: 'The Great Bear', hp: 480, spd: 1.6, dmg: 26, cd: 1.4, reach: 1.9, r: 1.3, coins: 40, threat: 0, meat: 12, boss: true, skill: 'roar', bar: 3.5, tip: 'Its roar calls more wolves.' },
+  giant:   { name: 'Iron Giant', hp: 900, spd: 1.35, dmg: 40, cd: 2.4, reach: 2.2, r: 1.6, coins: 90, threat: 0, boss: true, iron: true, skill: 'stomp', bar: 7, tip: 'Arrows and towers cannot hurt it. Stand behind the giant cannon to fire.' },
   warlord: { name: 'Warlord Grub',   hp: 620,  spd: 1.5, dmg: 30, cd: 1.4, reach: 1.8, r: 1.35, coins: 60,  threat: 0, boss: true, skill: 'summon', tip: 'Calls raiders to his side.' },
   baron:   { name: 'The Iron Baron', hp: 900,  spd: 1.4, dmg: 38, cd: 1.5, reach: 1.9, r: 1.45, coins: 90,  threat: 0, boss: true, armor: 3, shield: 260, skill: 'slam', tip: 'Regrows his shield and slams the ground.' },
   khan:    { name: 'Dune Khan',      hp: 1200, spd: 1.9, dmg: 40, cd: 1.2, reach: 2.0, r: 1.5,  coins: 120, threat: 0, boss: true, skill: 'riders', tip: 'Speeds up his army and calls riders.' },

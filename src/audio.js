@@ -43,6 +43,11 @@ export class Sound {
       case 'shift': [220, 330, 494].forEach((f, i) => this.tone(f, 0.4, 0.22, 'sawtooth', f * 1.5, i * 0.07)); break;
       case 'wave': [196, 262, e.boss ? 185 : 330].forEach((f, i) => this.tone(f, 0.42, 0.24, 'sawtooth', f, i * 0.16)); break;
       case 'chop': if (this.ok('chop', 0.08)) { this.tone(e.down ? 150 : 260, 0.09, 0.3, 'triangle', 90); this.hiss(0.05, 0.3, 1500, 1.5, 500); if (e.down) this.hiss(0.4, 0.3, 500, 0.8, 140, 0.05); } break;
+      case 'cast': if (this.ok('forge', 0.4)) { this.tone(880, 0.26, 0.14, 'triangle', 820); this.tone(1320, 0.2, 0.07, 'triangle', 1250); this.hiss(0.2, 0.1, 2400, 1, 900); } break;
+      case 'part': [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.26, 0.22, 'triangle', f, i * 0.09)); this.tone(98, 0.7, 0.3, 'square', 60); break;
+      case 'fuseLit': this.hiss(1.2, 0.2, 4200, 2, 5200); break;
+      case 'cannonFire': this.tone(110, 0.9, 0.6, 'square', 28); this.hiss(0.9, 0.7, 700, 0.6, 70); break;
+      case 'crack': this.tone(330, 0.7, 0.35, 'sawtooth', 70); this.tone(1240, 0.8, 0.2, 'triangle', 900); this.hiss(0.6, 0.45, 1500, 0.8, 200); break;
       case 'forge': if (this.ok('forge', 0.5)) { this.tone(1180, 0.22, 0.12, 'triangle', 1120); this.tone(1770, 0.16, 0.06, 'triangle', 1700); } break;
       case 'dig': if (this.ok('dig', 0.4)) { this.tone(700, 0.06, 0.12, 'square', 420); this.hiss(0.08, 0.14, 1800, 2, 700); } break;
       case 'chew': if (this.ok('chew', 0.2)) { this.tone(520, 0.12, 0.16, 'sawtooth', 240); this.hiss(0.12, 0.24, 3400, 3, 1500); } break;
