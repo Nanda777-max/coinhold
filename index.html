@@ -6,8 +6,8 @@
 <meta name="claude:search" content="Coinhold is a one-thumb 3D castle defence game. The player walks a crowned hero around, shoots red raiders, stacks their coins on his back and stands on priced pads to build towers, walls, mines and barracks. Two chapters: eighteen levels in six lands, and a town where you chop wood, sell goods to customers and fight off beast raids. Bosses, elemental monsters countered by wizard towers, wallbreakers with bombs, tower choices, squads, an armory and an endless mode. Low-poly look, similar to kingdom-building mobile ad games and tower defence.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#12352f">
-<link rel="stylesheet" href="style.css?v=58959bce">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js","./src/audio.js":"./src/audio.js?v=58959bce","./src/bot.js":"./src/bot.js?v=58959bce","./src/data.js":"./src/data.js?v=58959bce","./src/elements.js":"./src/elements.js?v=58959bce","./src/input.js":"./src/input.js?v=58959bce","./src/layout.js":"./src/layout.js?v=58959bce","./src/main.js":"./src/main.js?v=58959bce","./src/maps.js":"./src/maps.js?v=58959bce","./src/render/geo.js":"./src/render/geo.js?v=58959bce","./src/render/models.js":"./src/render/models.js?v=58959bce","./src/render/pads.js":"./src/render/pads.js?v=58959bce","./src/render/portraits.js":"./src/render/portraits.js?v=58959bce","./src/render/town-models.js":"./src/render/town-models.js?v=58959bce","./src/render/town.js":"./src/render/town.js?v=58959bce","./src/render/view.js":"./src/render/view.js?v=58959bce","./src/save.js":"./src/save.js?v=58959bce","./src/sim.js":"./src/sim.js?v=58959bce","./src/works/bot.js":"./src/works/bot.js?v=58959bce","./src/works/data.js":"./src/works/data.js?v=58959bce","./src/works/works.js":"./src/works/works.js?v=58959bce"}}</script>
+<link rel="stylesheet" href="style.css?v=d3608e8e">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","./src/audio.js":"./src/audio.js?v=d3608e8e","./src/bot.js":"./src/bot.js?v=d3608e8e","./src/data.js":"./src/data.js?v=d3608e8e","./src/elements.js":"./src/elements.js?v=d3608e8e","./src/input.js":"./src/input.js?v=d3608e8e","./src/layout.js":"./src/layout.js?v=d3608e8e","./src/main.js":"./src/main.js?v=d3608e8e","./src/maps.js":"./src/maps.js?v=d3608e8e","./src/render/geo.js":"./src/render/geo.js?v=d3608e8e","./src/render/models.js":"./src/render/models.js?v=d3608e8e","./src/render/pads.js":"./src/render/pads.js?v=d3608e8e","./src/render/portraits.js":"./src/render/portraits.js?v=d3608e8e","./src/render/town-models.js":"./src/render/town-models.js?v=d3608e8e","./src/render/town.js":"./src/render/town.js?v=d3608e8e","./src/render/view.js":"./src/render/view.js?v=d3608e8e","./src/save.js":"./src/save.js?v=d3608e8e","./src/sim.js":"./src/sim.js?v=d3608e8e","./src/works/bot.js":"./src/works/bot.js?v=d3608e8e","./src/works/data.js":"./src/works/data.js?v=d3608e8e","./src/works/works.js":"./src/works/works.js?v=d3608e8e"}}</script>
 </head>
 <body>
 <canvas id="field" aria-label="Game field"></canvas>
@@ -61,11 +61,12 @@
 
 <section id="manual" class="screen panel" hidden aria-label="Manual"><header><button class="back" id="manualBack" aria-label="Back">Back</button><h2>Manual</h2><span></span></header><div id="manualList" class="scroll"></div></section>
 
+<section id="brief" class="screen dim" hidden aria-label="Mission"><div class="box"><small id="briefN"></small><h2 id="briefTitle"></h2><ol id="briefList"></ol><button id="begin" class="big">Start mission</button><nav><button data-leave="missions">All missions</button></nav></div></section>
 <section id="paused" class="screen dim" hidden aria-label="Paused"><div class="box"><h2>Paused</h2><p id="pauseInfo"></p><button id="resume" class="big">Resume</button><nav><button data-manual>Manual</button><button id="restart">Restart</button><button id="quit">Leave level</button></nav><div id="pauseOptions"></div></div></section>
 <section id="end" class="screen dim" hidden aria-label="Result"><div class="box"><div id="endStars"></div><h2 id="endTitle"></h2><p id="endText"></p><div id="endGain" class="crowns"></div><button id="endMain" class="big"></button><nav><button id="endAgain">Play again</button><button id="endArmory">Armory</button><button id="endMenu">Menu</button></nav></div></section>
 
 <div id="boot"><h1>Coinhold</h1><p id="bootText">Raising the walls…</p></div>
 <noscript><p class="fail">Coinhold needs JavaScript.</p></noscript>
-<script type="module" src="src/main.js?v=58959bce"></script>
+<script type="module" src="src/main.js?v=d3608e8e"></script>
 </body>
 </html>

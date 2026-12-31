@@ -121,10 +121,18 @@ function play(id) {
   show('none'); $('hud').hidden = false; $('teach').hidden = true; input.live = true;
   banner(level.name, level.news, 3.4);
 }
+function begin(id) { // chapter 2 first shows what the mission asks for; the town waits until the player starts
+  play(id); if (!game.isTown) return;
+  const l = game.level; mode = 'brief'; input.live = false; input.release(); $('hud').hidden = true; $('banner').classList.remove('on');
+  $('briefN').textContent = `Mission ${l.n}`; $('briefTitle').textContent = l.name;
+  $('briefList').innerHTML = [`<b>Your mission</b>${l.task}`, '<b>Hold the hall</b>Raids keep coming until the mission is done.', `<b>Finish it</b>${l.end || 'Then one last raid comes. Beat it to win.'}`].map((t) => `<li><span>${t}</span></li>`).join('');
+  show('brief'); $('begin').focus({ preventScroll: true });
+}
+function start() { mode = 'play'; input.live = true; $('hud').hidden = false; show('none'); banner(game.level.name, game.level.news, 3.4); }
 function pause(on) {
   if (on && mode !== 'play') return;
   mode = on ? 'paused' : 'play'; input.live = !on; input.release();
-  if (on) { $('pauseInfo').textContent = game.isTown ? `${game.level.name}. ${game.level.goal.iron && game.joined < 3 ? `${game.joined} of 3 rails joined` : `${game.got} of ${game.goal} ${game.level.goal.sell ? 'goods sold' : game.level.goal.planks ? 'planks brought' : game.level.goal.parts ? 'cannon parts forged' : 'iron loaded'}`}. ${game.stats.kills} beasts beaten.` : `${game.level.name}. ${game.level.endless ? `Wave ${game.wave + 1}` : `Wave ${Math.max(1, game.wave + 1)} of ${game.waveTotal}`}. ${game.stats.kills} raiders beaten.`; drawOptions($('pauseOptions')); show('paused'); } else show('none');
+  if (on) { $('pauseInfo').textContent = game.isTown ? `${game.level.name}. ${game.level.goal.iron && game.joined < 3 ? `${game.joined} of 3 rails joined` : `${game.got} of ${game.goal} ${game.level.goal.sell ? 'goods sold' : game.level.goal.planks ? 'planks brought' : game.level.goal.parts ? 'cannon parts forged' : 'iron loaded'}`}. ${game.met ? 'Beat the last raid to win' : 'When that is done, beat one last raid to win'}.` : `${game.level.name}. ${game.level.endless ? `Wave ${game.wave + 1}` : `Wave ${Math.max(1, game.wave + 1)} of ${game.waveTotal}`}. ${game.stats.kills} raiders beaten.`; drawOptions($('pauseOptions')); show('paused'); } else show('none');
 }
 function leave(to) { $('hud').hidden = true; $('teach').hidden = true; $('card').hidden = true; clearMarks(); $('banner').classList.remove('on'); demo(); show(to); }
 function finishTown() {
@@ -412,6 +420,7 @@ function frame(now) {
 }
 function tick(real) {
   if (mode === 'paused') { view.r.render(view.scene, view.cam); return; }
+  if (mode === 'brief') { view.frame(real); return; }
   const n = Math.max(1, Math.ceil(real / 0.034)), dt = real / n;
   for (let i = 0; i < n; i++) { game.step(dt, bot ? bot.input(game, dt) : input.read()); const ev = game.events.splice(0); for (const e of ev) onEvent(e); }
   if (mode === 'menu' && game.over) demo();
@@ -443,14 +452,14 @@ function clicks(e) {
   if (d.equip) { save.weapon = d.equip; save.weapons[d.equip] ||= 1; Save.store(save); drawArmory(); }
   else if (d.opt) { save[d.opt] = !save[d.opt]; Save.store(save); applyOptions(); b.setAttribute('aria-pressed', save[d.opt]); }
   else if (d.leave) leave(d.leave);
-  else if (d.level) play(+d.level);
+  else if (d.level) begin(+d.level);
   else if (d.go) show(d.go);
   else if ('manual' in d) openManual();
   else if (b.id === 'manualBack') closeManual();
   else if (b.id === 'play') play(Save.cleared(save) >= LEVELS.length ? 99 : nextLevel());
-  else if (b.id === 'play2') play(nextMission().id);
-  else if (b.id === 'pause') pause(true); else if (b.id === 'resume') pause(false);
-  else if (b.id === 'restart' || b.id === 'endAgain') play(game.level.id);
+  else if (b.id === 'play2') begin(nextMission().id);
+  else if (b.id === 'begin') start(); else if (b.id === 'pause') pause(true); else if (b.id === 'resume') pause(false);
+  else if (b.id === 'restart' || b.id === 'endAgain') begin(game.level.id);
   else if (b.id === 'quit' || b.id === 'endMenu' || b.id === 'endArmory') leave(b.id === 'endArmory' ? 'armory' : 'menu');
   else if (b.id === 'call') game.skipWait();
   b.blur();
@@ -472,7 +481,7 @@ async function boot() {
     if (e.code === 'KeyN' && mode === 'play' && !e.repeat) { $('tune').click(); return; }
     if (screen === 'manual') { if (['Escape', 'KeyP', 'KeyM'].includes(e.code) && !e.repeat) closeManual(); return; }
     if (e.code === 'KeyM' && !e.repeat && mode === 'play') return openManual();
-    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'play') pause(true); else if (mode === 'paused') pause(false); else if (['levels', 'missions', 'armory', 'options'].includes(screen)) show('menu'); } });
+    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'play') pause(true); else if (mode === 'paused') pause(false); else if (mode === 'brief') leave('missions'); else if (['levels', 'missions', 'armory', 'options'].includes(screen)) show('menu'); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') pause(true); sound.c?.suspend(); } else sound.c?.resume(); });
   $('boot').classList.add('done'); setTimeout(() => $('boot').remove(), 500);
   requestAnimationFrame(frame);

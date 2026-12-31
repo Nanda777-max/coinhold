@@ -193,3 +193,5 @@ test('finishing the goal during a raid does not skip the last raid', () => {
   clear(); assert.equal(g.over, null, 'that was only an ordinary raid'); assert.ok(g.waveT > 15 && g.waveT <= g.lastT, 'time to get ready');
   g.waveT = 0.1; const ev = run(g, 1); assert.ok(ev.some((e) => e.type === 'raid' && e.final && e.bosses === 2)); clear(); assert.equal(g.over, 'win');
 });
+
+test('every mission says before it starts what has to be done', () => { for (const m of MISSIONS.filter((q) => q.goal)) assert.ok(m.task?.length > 20, m.name); });

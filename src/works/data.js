@@ -172,7 +172,7 @@ const late = (drill, hall, tips) => [
 export const MISSIONS = [
   {
     ...town, id: 101, n: 1, name: 'First Market', season: 'Spring', biome: 'meadow',
-    news: 'Chop wood, open a stall, sell 60 goods.', text: 'Sell 60 goods to the first customers.',
+    news: 'Chop wood, open a stall, sell 60 goods.', task: 'Sell 60 goods. Chop wood and open a stall first.', text: 'Sell 60 goods to the first customers.',
     goal: { sell: 60 }, last: 30, worth: 8, // crowns are paid as on this level of chapter 1
     pads: MARKET, won: 'Market open', met: '60 goods sold',
     star: 'folk', // the third star, next to winning and a healthy hall
@@ -182,7 +182,7 @@ export const MISSIONS = [
   },
   {
     ...town, id: 102, n: 2, name: 'Broken Bridge', season: 'Summer', biome: 'meadow', look: summer, power: 6,
-    news: 'Saw planks and bring 40 to the bridge.', text: 'Saw planks and mend the bridge.',
+    news: 'Saw planks and bring 40 to the bridge.', task: 'Bring 40 planks to the broken bridge. The sawmill makes them from wood.', text: 'Saw planks and mend the bridge.',
     goal: { planks: 40 }, worth: 10, roads: [0, 1], roadFrom: [0, 0], last: 22,
     // the town of somebody who never played mission 1 here. Everybody else keeps their own.
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4'], coins: 40 },
@@ -194,7 +194,7 @@ export const MISSIONS = [
   },
   {
     ...town, id: 103, n: 3, name: 'Iron Line', season: 'Autumn', biome: 'autumn', look: autumn, power: 7, town: EAST,
-    news: 'Join three rails. Then load 20 iron on the train.', text: 'Lay rails and load the train with iron.',
+    news: 'Join three rails. Then load 20 iron on the train.', task: 'Join three rails. Then load 20 iron on the train.', text: 'Lay rails and load the train with iron.',
     goal: { iron: 20 }, worth: 12, roads: [0, 1], roadFrom: [0, 0], both: true, last: 45, // both: every raid comes from both sides
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'SM', 'BR', 'PC', 'E1', 'E2'], coins: 60, pile: 16, saw: [0, 10] },
     pads: [...MARKET, ...TIMBER, ...IRON, ...late(3, 2, 2)],
@@ -205,7 +205,7 @@ export const MISSIONS = [
   },
   {
     ...town, id: 104, n: 4, name: 'Iron Giant', season: 'Winter', biome: 'snow', look: winter, power: 8, town: NORTH,
-    news: 'Forge three cannon parts before the Giant comes.', text: 'Forge a cannon that can stop a giant.',
+    news: 'Forge three cannon parts before the Giant comes.', task: 'Forge three cannon parts from iron.', end: 'Then the last raid comes, with the Giant. Stop them all to win.', text: 'Forge a cannon that can stop a giant.',
     goal: { parts: 3 }, worth: 14, roads: [0, 1], roadFrom: [0, 0], both: true, last: 45,
     start: { done: ['WC', 'T1', 'T2', 'W1', 'RC', 'raid', 'MC', 'YARD', 'WS', 'Y2', 'MS', 'T3', 'T4', 'T1u', 'T2u', 'SM', 'BR', 'PC', 'E1', 'E2', 'S2', 'W2', 'MN', 'FG', 'R1', 'R2', 'R3'], coins: 70, pile: 16, saw: [0, 10], iron: [8, 4, 4, 10] },
     pads: [
